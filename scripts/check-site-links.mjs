@@ -72,9 +72,10 @@ export async function resolveBuiltTarget(urlPath, options = {}) {
 }
 
 export function extractTargets(html) {
+  const withoutCodeBlocks = html.replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/gi, '');
   const targets = [];
   const attributePattern = /\b(?:href|src)=(?:"([^"]+)"|'([^']+)')/g;
-  for (const match of html.matchAll(attributePattern)) {
+  for (const match of withoutCodeBlocks.matchAll(attributePattern)) {
     targets.push(match[1] ?? match[2]);
   }
   return targets;

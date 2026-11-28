@@ -7,6 +7,8 @@ import '@fontsource/geist-mono/500.css';
 import '@phosphor-icons/web/regular/style.css';
 import '../styles/global.css';
 
+import CommandPalette from '../components/CommandPalette.astro';
+import ThemeSwitcher from '../components/ThemeSwitcher.astro';
 import { withBase } from '../lib/paths';
 
 type Props = {
@@ -17,7 +19,7 @@ type Props = {
 
 const {
   title = 'BINGWU Skills',
-  description = 'BINGWU2003 的个人 Agent Skills 集合。浏览、搜索并安装可复用的 Agent Skills。',
+  description = 'BINGWU2003 的个人 Agent Skills 集合。浏览、筛选、搜索并安装可复用的 Agent Skills。',
   noindex = false,
 } = Astro.props;
 const pageTitle = title === 'BINGWU Skills' ? title : `${title} · BINGWU Skills`;
@@ -25,59 +27,265 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.u
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="system" data-resolved-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#050505" />
+    <meta name="theme-color" content="#000000" />
     {noindex && <meta name="robots" content="noindex,follow" />}
     <link rel="icon" href={withBase('favicon.svg')} type="image/svg+xml" />
     <link rel="canonical" href={canonical} />
     <title>{pageTitle}</title>
+    <script is:inline>
+      (() => {
+        try {
+          const stored = localStorage.getItem('bingwu-skills-theme');
+          const preference = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+          const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const resolved = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
+          const root = document.documentElement;
+          root.dataset.theme = preference;
+          root.dataset.resolvedTheme = resolved;
+          const themeMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeMeta) {
+            themeMeta.setAttribute('content', resolved === 'dark' ? '#000000' : '#fafafa');
+          }
+        } catch {
+          // Ignore storage access errors in restricted contexts.
+        }
+      })();
+    </script>
   </head>
   <body>
     <header class="site-header">
-      <a class="brand" href={withBase()} aria-label="BINGWU Skills 首页">
-        <img src={withBase('logo.svg')} width="28" height="28" alt="" aria-hidden="true" />
-        <span>BINGWU Skills</span>
-      </a>
-      <nav aria-label="主导航">
-        <a href={withBase()}>Skills</a>
-        <a href="https://github.com/bingwu-devkit/skills" target="_blank" rel="noreferrer">GitHub</a>
-      </nav>
+      <div class="container-wide site-header-inner">
+        <div class="header-left">
+          <a class="brand" href={withBase()} aria-label="BINGWU Skills 首页">
+            <img src={withBase('logo.svg')} width="24" height="24" alt="" aria-hidden="true" />
+            <span>BINGWU Skills</span>
+          </a>
+          <nav class="header-nav" aria-label="主导航">
+            <a href="https://github.com/bingwu-devkit/skills" target="_blank" rel="noreferrer">
+              GitHub
+              <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+            </a>
+          </nav>
+        </div>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            class="cmd-trigger"
+            data-cmd-open
+            aria-label="打开全局搜索"
+          >
+            <span class="cmd-trigger-label">
+              <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+              <span class="cmd-trigger-text">搜索 Skills…</span>
+            </span>
+            <kbd class="kbd">⌘K</kbd>
+          </button>
+
+          <ThemeSwitcher label="顶栏主题切换" />
+
+          <button
+            type="button"
+            class="theme-cycle-mobile"
+            data-theme-cycle
+            aria-label="切换颜色主题"
+            title="切换颜色主题"
+          >
+            <i class="ph ph-monitor" aria-hidden="true" data-theme-cycle-icon></i>
+          </button>
+        </div>
+      </div>
     </header>
 
     <slot />
 
     <footer class="site-footer">
-      <p>个人 Agent Skills 集合，由仓库内容自动生成。</p>
-      <a href="https://github.com/bingwu-devkit/skills" target="_blank" rel="noreferrer">
-        查看 GitHub 源码 <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
-      </a>
+      <div class="container-wide site-footer-inner">
+        <div class="footer-left">
+          <p>个人 Agent Skills 集合，由仓库内容自动构建。</p>
+        </div>
+        <div class="footer-right">
+          <a
+            class="footer-link"
+            href="https://github.com/bingwu-devkit/skills"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub 源码
+            <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+          </a>
+          <ThemeSwitcher label="页脚主题切换" />
+        </div>
+      </div>
     </footer>
 
-    <div class="toast" role="status" aria-live="polite" data-toast></div>
+    <CommandPalette />
+
+    <div class="toast" role="status" aria-live="polite" data-toast>
+      <i class="ph ph-check-circle" aria-hidden="true"></i>
+      <span data-toast-text>已复制到剪贴板</span>
+    </div>
+
     <script>
-      const toast = document.querySelector<HTMLElement>('[data-toast]');
-      document.addEventListener('click', async event => {
-        const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-copy]');
-        if (!button) return;
-        const value = button.dataset.copy ?? '';
-        await navigator.clipboard.writeText(value);
-        const previousLabel = button.getAttribute('aria-label');
-        button.classList.add('is-copied');
-        button.setAttribute('aria-label', '已复制');
-        if (toast) {
-          toast.textContent = '已复制到剪贴板';
-          toast.classList.add('is-visible');
+      type ThemePreference = 'light' | 'system' | 'dark';
+
+      const STORAGE_KEY = 'bingwu-skills-theme';
+      const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
+      const root = document.documentElement;
+      const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      const cycleOrder: ThemePreference[] = ['light', 'system', 'dark'];
+      const themeLabels: Record<ThemePreference, string> = {
+        light: '浅色主题',
+        system: '跟随系统',
+        dark: '暗色主题',
+      };
+      const themeIcons: Record<ThemePreference, string> = {
+        light: 'ph-sun',
+        system: 'ph-monitor',
+        dark: 'ph-moon',
+      };
+
+      function getCurrentTheme(): ThemePreference {
+        const current = root.dataset.theme;
+        if (current === 'light' || current === 'dark' || current === 'system') {
+          return current;
         }
-        window.setTimeout(() => {
-          button.classList.remove('is-copied');
-          if (previousLabel) button.setAttribute('aria-label', previousLabel);
-          toast?.classList.remove('is-visible');
-        }, 1600);
+        return 'system';
+      }
+
+      function applyTheme(preference: ThemePreference, persist = true) {
+        const resolved = preference === 'system'
+          ? (darkMedia.matches ? 'dark' : 'light')
+          : preference;
+
+        root.dataset.theme = preference;
+        root.dataset.resolvedTheme = resolved;
+        themeMeta?.setAttribute('content', resolved === 'dark' ? '#000000' : '#fafafa');
+
+        if (persist) {
+          try {
+            localStorage.setItem(STORAGE_KEY, preference);
+          } catch {
+            // Ignore storage access errors.
+          }
+        }
+
+        document.querySelectorAll<HTMLButtonElement>('[data-theme-value]').forEach(button => {
+          button.setAttribute('aria-pressed', String(button.dataset.themeValue === preference));
+        });
+
+        const cycleButton = document.querySelector<HTMLButtonElement>('[data-theme-cycle]');
+        const cycleIcon = document.querySelector<HTMLElement>('[data-theme-cycle-icon]');
+        if (cycleButton) {
+          cycleButton.setAttribute('aria-label', `当前：${themeLabels[preference]}，点击切换`);
+          cycleButton.setAttribute('title', `当前：${themeLabels[preference]}`);
+        }
+        if (cycleIcon) {
+          cycleIcon.className = `ph ${themeIcons[preference]}`;
+        }
+      }
+
+      applyTheme(getCurrentTheme(), false);
+
+      document.querySelectorAll<HTMLButtonElement>('[data-theme-value]').forEach(button => {
+        button.addEventListener('click', () => {
+          const next = button.dataset.themeValue as ThemePreference | undefined;
+          if (next) applyTheme(next, true);
+        });
+      });
+
+      document.querySelector<HTMLButtonElement>('[data-theme-cycle]')?.addEventListener('click', () => {
+        const current = getCurrentTheme();
+        const next = cycleOrder[(cycleOrder.indexOf(current) + 1) % cycleOrder.length];
+        applyTheme(next, true);
+      });
+
+      darkMedia.addEventListener('change', () => {
+        if (getCurrentTheme() === 'system') {
+          applyTheme('system', false);
+        }
+      });
+
+      // Toast & Copy Handler
+      const toast = document.querySelector<HTMLElement>('[data-toast]');
+      const toastText = document.querySelector<HTMLElement>('[data-toast-text]');
+      let toastTimer: number | undefined;
+
+      function showToast(message: string) {
+        if (!toast || !toastText) return;
+        toastText.textContent = message;
+        toast.classList.add('is-visible');
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => {
+          toast.classList.remove('is-visible');
+        }, 1800);
+      }
+
+      document.addEventListener('click', async event => {
+        const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-copy]');
+        if (!button) return;
+        event.preventDefault();
+        event.stopPropagation();
+
+        const value = button.dataset.copy ?? '';
+        try {
+          await navigator.clipboard.writeText(value);
+          const previousLabel = button.getAttribute('aria-label');
+          button.classList.add('is-copied');
+          button.setAttribute('aria-label', '已复制');
+          showToast(button.dataset.copyToast ?? '已复制到剪贴板');
+          window.setTimeout(() => {
+            button.classList.remove('is-copied');
+            if (previousLabel) button.setAttribute('aria-label', previousLabel);
+          }, 1600);
+        } catch {
+          showToast('复制失败，请手动复制');
+        }
+      });
+
+      // Enhance Markdown code blocks with Geist language header & copy button
+      document.querySelectorAll<HTMLPreElement>('.prose pre').forEach(pre => {
+        if (pre.parentElement?.classList.contains('code-figure')) return;
+        const codeText = pre.textContent ?? '';
+        const language = pre.dataset.codeLang || 'code';
+
+        const figure = document.createElement('div');
+        figure.className = 'code-figure';
+
+        const header = document.createElement('div');
+        header.className = 'code-figure-header';
+
+        const langLabel = document.createElement('span');
+        langLabel.className = 'code-figure-lang';
+        langLabel.textContent = language;
+
+        const copyButton = document.createElement('button');
+        copyButton.type = 'button';
+        copyButton.className = 'icon-button';
+        copyButton.dataset.copy = codeText;
+        copyButton.dataset.copyToast = '已复制代码';
+        copyButton.setAttribute('aria-label', '复制代码');
+        copyButton.setAttribute('title', '复制代码');
+
+        const copyIcon = document.createElement('i');
+        copyIcon.className = 'ph ph-copy';
+        copyIcon.setAttribute('aria-hidden', 'true');
+
+        const checkIcon = document.createElement('i');
+        checkIcon.className = 'ph ph-check copy-success';
+        checkIcon.setAttribute('aria-hidden', 'true');
+
+        copyButton.append(copyIcon, checkIcon);
+        header.append(langLabel, copyButton);
+
+        pre.parentNode?.insertBefore(figure, pre);
+        figure.append(header, pre);
       });
     </script>
   </body>

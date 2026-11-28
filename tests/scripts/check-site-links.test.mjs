@@ -66,8 +66,8 @@ describe('check-site-links', () => {
     expect(await resolveBuiltTarget('/../../outside', { distRoot: root })).toBeNull();
   });
 
-  it('extracts quoted targets and skips fragments and every external scheme', () => {
-    expect(extractTargets('<a href="/a"><img src=\'/b.png\'><a href=/ignored>')).toEqual(['/a', '/b.png']);
+  it('extracts quoted targets, ignores code blocks, and skips fragments and external schemes', () => {
+    expect(extractTargets('<a href="/a"><pre><code><span>src="</span><span style="x"></span></code></pre><img src=\'/b.png\'><a href=/ignored>')).toEqual(['/a', '/b.png']);
     for (const target of ['', '#part', '//cdn.example.com/a.js', 'https://example.com', 'mailto:a@example.com', 'data:x']) {
       expect(shouldSkipTarget(target)).toBe(true);
     }

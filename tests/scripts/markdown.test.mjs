@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { renderMarkdown } from '../../site/src/lib/markdown.ts';
+import { highlightSourceFile, renderMarkdown } from '../../site/src/lib/markdown.ts';
 
 const options = {
   skillName: 'example-skill',
@@ -36,15 +36,16 @@ describe('renderMarkdown', () => {
     ['json', '{"answer": 42}'],
     ['JS title="example.js"', 'const answer = 42;'],
   ])(
-    'highlights fenced %s code and preserves token colors after sanitizing',
+    'highlights fenced %s code with dual light/dark themes and preserves token styles after sanitizing',
     async (language, source) => {
       const markdown = `\`\`\`${language}\n${source}\n\`\`\``;
 
       const { html } = await renderMarkdown(markdown, options);
 
-      expect(html).toContain('class="shiki github-dark-default"');
-      expect(html).toMatch(/<span style="color:#[\da-f]+">/i);
+      expect(html).toContain('class="shiki shiki-themes github-light-default github-dark-default"');
+      expect(html).toMatch(/style="--shiki-light:#[\da-f]+;--shiki-dark:#[\da-f]+"/i);
       expect(html).toContain('tabindex="0"');
+      expect(html).toContain('data-code-lang=');
       expect(html.replace(/<[^>]+>/g, '')).toBe(source);
     },
   );
@@ -67,7 +68,7 @@ describe('renderMarkdown', () => {
 
     const { html } = await renderMarkdown(markdown, options);
 
-    expect(html.match(/class="shiki github-dark-default"/g)).toHaveLength(2);
+    expect(html.match(/class="shiki shiki-themes github-light-default github-dark-default"/g)).toHaveLength(2);
     expect(html).toContain('<li>');
     expect(html).toContain('<blockquote>');
   });
@@ -90,5 +91,18 @@ describe('renderMarkdown', () => {
     expect(html).not.toContain('position:');
     expect(html).not.toContain('background-image:');
     expect(html).toContain('<span style="color:#ff0000">text</span>');
+  });
+
+  it('highlights source files by extension and falls back to escaped lines for plain text', async () => {
+    const tsResult = await highlightSourceFile('const value: number = 1;\nconsole.log(value);', 'scripts/demo.ts');
+    expect(tsResult.language).toBe('typescript');
+    expect(tsResult.lineCount).toBe(2);
+    expect(tsResult.html).toContain('class="shiki shiki-themes github-light-default github-dark-default"');
+
+    const plainResult = await highlightSourceFile('<tag>\nline 2', 'notes.txt');
+    expect(plainResult.language).toBe('text');
+    expect(plainResult.lineCount).toBe(2);
+    expect(plainResult.html).toContain('&lt;tag&gt;');
+    expect(plainResult.html).toContain('class="line"');
   });
 });
