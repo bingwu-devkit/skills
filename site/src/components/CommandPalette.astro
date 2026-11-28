@@ -1,0 +1,241 @@
+---
+const base = import.meta.env.BASE_URL;
+---
+
+<div
+  class="cmd-overlay"
+  role="dialog"
+  aria-modal="true"
+  aria-label="搜索 Skills"
+  data-cmd-overlay
+  data-base={base}
+  hidden
+>
+  <div class="cmd-dialog" data-cmd-dialog>
+    <div class="cmd-input-row">
+      <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+      <input
+        type="search"
+        class="cmd-input"
+        placeholder="搜索 Skill 名称、简介、正文或文件路径…"
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="搜索 Skills"
+        data-cmd-input
+      />
+      <kbd class="kbd">ESC</kbd>
+    </div>
+
+    <ul class="cmd-results" role="listbox" aria-label="搜索结果" data-cmd-results></ul>
+    <div class="cmd-empty" data-cmd-empty hidden>没有找到匹配的 Skill。</div>
+
+    <div class="cmd-footer">
+      <div class="cmd-hints">
+        <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
+        <span><kbd class="kbd">↵</kbd> 打开</span>
+      </div>
+      <span data-cmd-count></span>
+    </div>
+  </div>
+</div>
+
+<script>
+  import {
+    extractExcerpt,
+    loadSearchIndex,
+    parseSearchTerms,
+    renderHighlightedText,
+    scoreSearchEntry,
+    type SearchEntry,
+  } from '../lib/search-client';
+
+  const overlay = document.querySelector<HTMLElement>('[data-cmd-overlay]');
+  const dialog = overlay?.querySelector<HTMLElement>('[data-cmd-dialog]');
+  const input = overlay?.querySelector<HTMLInputElement>('[data-cmd-input]');
+  const resultsList = overlay?.querySelector<HTMLUListElement>('[data-cmd-results]');
+  const emptyBox = overlay?.querySelector<HTMLElement>('[data-cmd-empty]');
+  const countLabel = overlay?.querySelector<HTMLElement>('[data-cmd-count]');
+  const triggers = [...document.querySelectorAll<HTMLButtonElement>('[data-cmd-open]')];
+  const base = overlay?.dataset.base ?? '/';
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+
+  let isOpen = false;
+  let activeIndex = 0;
+  let lastTrigger: HTMLElement | null = null;
+  let searchRevision = 0;
+
+  function setActive(index: number) {
+    if (!resultsList) return;
+    const items = [...resultsList.querySelectorAll<HTMLLIElement>('.cmd-item')];
+    if (items.length === 0) {
+      activeIndex = -1;
+      return;
+    }
+    activeIndex = (index + items.length) % items.length;
+    items.forEach((item, idx) => {
+      const selected = idx === activeIndex;
+      item.classList.toggle('is-active', selected);
+      item.setAttribute('aria-selected', String(selected));
+      if (selected) {
+        item.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+
+  function createItem(entry: SearchEntry, terms: string[]): HTMLLIElement {
+    const li = document.createElement('li');
+    li.className = 'cmd-item';
+    li.setAttribute('role', 'option');
+    li.setAttribute('aria-selected', 'false');
+
+    const link = document.createElement('a');
+    link.href = `${normalizedBase}skills/${encodeURIComponent(entry.name)}/`;
+
+    const head = document.createElement('div');
+    head.className = 'cmd-item-head';
+
+    const name = document.createElement('span');
+    name.className = 'cmd-item-name';
+    renderHighlightedText(name, entry.name, terms);
+
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = entry.categoryLabel;
+
+    head.append(name, badge);
+
+    const desc = document.createElement('div');
+    desc.className = 'cmd-item-desc';
+    renderHighlightedText(desc, entry.description, terms);
+
+    link.append(head, desc);
+
+    if (terms.length > 0) {
+      const snippet = document.createElement('div');
+      snippet.className = 'cmd-item-snippet';
+      renderHighlightedText(snippet, extractExcerpt(entry, terms, 34, 90), terms);
+      link.append(snippet);
+    }
+
+    li.append(link);
+    return li;
+  }
+
+  async function renderResults() {
+    if (!input || !resultsList || !emptyBox || !countLabel) return;
+    const revision = ++searchRevision;
+    const terms = parseSearchTerms(input.value);
+
+    try {
+      const entries = await loadSearchIndex(normalizedBase);
+      if (revision !== searchRevision) return;
+
+      const matched = terms.length === 0
+        ? entries.slice(0, 12)
+        : entries
+            .map(entry => ({ entry, score: scoreSearchEntry(entry, terms) }))
+            .filter(item => item.score >= 0)
+            .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name))
+            .map(item => item.entry);
+
+      resultsList.replaceChildren(...matched.map(entry => createItem(entry, terms)));
+      emptyBox.hidden = matched.length > 0;
+      emptyBox.textContent = '没有找到匹配的 Skill。';
+      countLabel.textContent = terms.length === 0
+        ? `共 ${entries.length} 个 Skills`
+        : `找到 ${matched.length} 个结果`;
+      setActive(0);
+    }
+    catch {
+      if (revision !== searchRevision) return;
+      resultsList.replaceChildren();
+      emptyBox.hidden = false;
+      emptyBox.textContent = '搜索索引加载失败，请稍后重试。';
+      countLabel.textContent = '';
+    }
+  }
+
+  function openPalette(trigger?: HTMLElement | null) {
+    if (!overlay || !input || isOpen) return;
+    isOpen = true;
+    lastTrigger = trigger ?? (document.activeElement as HTMLElement | null);
+    overlay.hidden = false;
+    requestAnimationFrame(() => {
+      overlay.classList.add('is-open');
+    });
+    document.body.classList.add('has-modal-open');
+    input.focus();
+    input.select();
+    void renderResults();
+  }
+
+  function closePalette() {
+    if (!overlay || !isOpen) return;
+    isOpen = false;
+    overlay.classList.remove('is-open');
+    document.body.classList.remove('has-modal-open');
+    window.setTimeout(() => {
+      if (!isOpen) overlay.hidden = true;
+    }, 160);
+    lastTrigger?.focus();
+    lastTrigger = null;
+  }
+
+  for (const trigger of triggers) {
+    trigger.addEventListener('click', () => openPalette(trigger));
+  }
+
+  overlay?.addEventListener('click', event => {
+    if (event.target === overlay) {
+      closePalette();
+    }
+  });
+
+  dialog?.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closePalette();
+      return;
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActive(activeIndex + 1);
+      return;
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActive(activeIndex - 1);
+      return;
+    }
+    if (event.key === 'Enter' && resultsList) {
+      const activeLink = resultsList.querySelector<HTMLAnchorElement>('.cmd-item.is-active a');
+      if (activeLink) {
+        event.preventDefault();
+        activeLink.click();
+      }
+    }
+  });
+
+  input?.addEventListener('input', () => void renderResults());
+
+  document.addEventListener('keydown', event => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      if (isOpen) closePalette();
+      else openPalette();
+      return;
+    }
+
+    const target = event.target as HTMLElement | null;
+    const isEditable = target
+      && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
+
+    if (event.key === '/' && !isEditable && !isOpen) {
+      const homeSearch = document.querySelector<HTMLInputElement>('[data-home-search]');
+      if (!homeSearch) {
+        event.preventDefault();
+        openPalette();
+      }
+    }
+  });
+</script>

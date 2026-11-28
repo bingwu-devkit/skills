@@ -12,254 +12,726 @@ const latestUpdate = skills
   .filter(Boolean)
   .sort()
   .at(-1) ?? null;
+
+const nativeCount = skills.filter(skill => !skill.upstream).length;
+const upstreamCount = skills.length - nativeCount;
+const zeroReqCount = skills.filter(skill => skill.requirements.length === 0).length;
+const depsReqCount = skills.length - zeroReqCount;
 ---
 
 <BaseLayout>
-  <main class="page-shell">
-    <section class="hero" aria-labelledby="hero-title">
-      <div>
-        <p class="eyebrow">Personal Agent Skills Collection</p>
-        <h1 class="hero-title" id="hero-title">BINGWU<span>/ SKILLS</span></h1>
-      </div>
-      <div>
-        <p class="hero-copy">浏览、搜索并安装我日常使用的 Agent Skills。</p>
-        <div class="hero-actions">
-          <p class="section-label">Try it now</p>
+  <main>
+    <section class="hero-band" aria-labelledby="hero-title">
+      <div class="container-wide hero-inner">
+        <div>
+          <div class="hero-meta-row">
+            <span class="badge">{skills.length} 个 Skills</span>
+            <span class="badge badge-subtle">{categories.length} 个分类</span>
+            <span class="badge badge-subtle">最近更新 {formatDate(latestUpdate)}</span>
+          </div>
+          <h1 class="hero-title" id="hero-title">BINGWU Skills</h1>
+          <p class="hero-subtitle">个人可复用的 Agent Skills 聚合目录，支持多维筛选、全文检索与命令行一键安装。</p>
+        </div>
+
+        <div class="hero-install">
+          <span class="hero-install-label">快速安装全部集合</span>
           <InstallCommand command="npx skills add bingwu-devkit/skills" label="仓库安装命令" />
         </div>
       </div>
     </section>
 
-    <section class="catalog-section" aria-labelledby="catalog-title" data-catalog data-base={import.meta.env.BASE_URL}>
-      <div class="catalog-header">
-        <h2 class="table-heading" id="catalog-title">Skills Directory</h2>
-        <span class="catalog-count"><span data-match-count aria-live="polite">{skills.length}</span> / {skills.length} SKILLS · UPDATED {formatDate(latestUpdate)}</span>
-      </div>
-
-      <label class="search-box">
-        <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
-        <span class="sr-only">搜索 Skills</span>
-        <input type="search" placeholder="搜索名称、简介、正文或文件路径…" autocomplete="off" data-search-input />
-        <span class="shortcut" aria-hidden="true">/</span>
-      </label>
-
-      <div class="category-filters" role="group" aria-label="按分类筛选 Skills">
-        <button type="button" data-category-filter="all" aria-pressed="true">全部 <span>{skills.length}</span></button>
-        {categories.map(category => (
-          <button type="button" data-category-filter={category.id} aria-pressed="false">
-            {category.label} <span>{category.count}</span>
+    <section
+      class="container-wide catalog-shell"
+      aria-label="Skills 目录"
+      data-catalog
+      data-base={import.meta.env.BASE_URL}
+      data-total={skills.length}
+    >
+      <div class="mobile-catalog-bar">
+        <label class="mobile-search-wrap">
+          <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+          <span class="sr-only">搜索 Skills</span>
+          <input
+            type="search"
+            placeholder="搜索名称、简介或正文…"
+            autocomplete="off"
+            data-home-search="mobile"
+          />
+          <button
+            type="button"
+            class="search-clear"
+            aria-label="清空搜索"
+            data-search-clear="mobile"
+            hidden
+          >
+            <i class="ph ph-x" aria-hidden="true"></i>
           </button>
-        ))}
+        </label>
+
+        <button
+          type="button"
+          class="mobile-filter-trigger"
+          aria-controls="catalog-filter-sidebar"
+          aria-expanded="false"
+          data-filter-open
+        >
+          <i class="ph ph-sliders-horizontal" aria-hidden="true"></i>
+          <span>筛选</span>
+          <span class="mobile-filter-badge" data-mobile-filter-badge hidden>0</span>
+        </button>
       </div>
 
-      <div class="sort-tabs" aria-label="排序方式">
-        <button type="button" data-sort="name" aria-pressed="true">名称</button>
-        <button type="button" data-sort="updated" aria-pressed="false">最近更新</button>
-      </div>
+      <div class="filter-backdrop" data-filter-backdrop></div>
 
-      <table class="skill-table" data-skill-table>
-        <thead>
-          <tr>
-            <th scope="col">#</th>
-            <th scope="col">Skill</th>
-            <th scope="col">Updated</th>
-          </tr>
-        </thead>
-        <tbody data-skill-rows>
-          {skills.map((skill, index) => (
-            <tr class="skill-row" data-name={skill.name} data-category={skill.category} data-updated={skill.updatedAt ?? ''}>
-              <td class="row-index">{String(index + 1).padStart(2, '0')}</td>
-              <td>
-                <a class="skill-link" href={skillHref(skill.name)}>
-                  <span class="skill-identity">
-                    <span class="skill-name">{skill.name}</span>
-                    <span class="category-label">{skill.categoryLabel}</span>
+      <div class="catalog-layout">
+        <aside
+          class="filter-sidebar"
+          id="catalog-filter-sidebar"
+          aria-label="筛选条件"
+          data-filter-sidebar
+        >
+          <div class="filter-drawer-header">
+            <span>筛选条件</span>
+            <button
+              type="button"
+              class="icon-button"
+              aria-label="关闭筛选"
+              data-filter-close
+            >
+              <i class="ph ph-x" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="filter-sidebar-body">
+            <label class="sidebar-search">
+              <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+              <span class="sr-only">搜索 Skills</span>
+              <input
+                type="search"
+                placeholder="搜索 Skills…"
+                autocomplete="off"
+                data-home-search="desktop"
+              />
+              <kbd class="kbd search-shortcut" data-search-shortcut aria-hidden="true">/</kbd>
+              <button
+                type="button"
+                class="search-clear"
+                aria-label="清空搜索"
+                data-search-clear="desktop"
+                hidden
+              >
+                <i class="ph ph-x" aria-hidden="true"></i>
+              </button>
+            </label>
+
+            <details class="filter-group" open>
+              <summary>
+                <span>分类</span>
+                <i class="ph ph-caret-down" aria-hidden="true"></i>
+              </summary>
+              <div class="filter-options" role="group" aria-label="按分类筛选">
+                {categories.map(category => (
+                  <label class="filter-option">
+                    <span class="filter-option-main">
+                      <input
+                        type="checkbox"
+                        value={category.id}
+                        data-filter-category
+                        data-label={category.label}
+                      />
+                      <span>{category.label}</span>
+                    </span>
+                    <span class="filter-count">{category.count}</span>
+                  </label>
+                ))}
+              </div>
+            </details>
+
+            <details class="filter-group" open>
+              <summary>
+                <span>来源</span>
+                <i class="ph ph-caret-down" aria-hidden="true"></i>
+              </summary>
+              <div class="filter-options" role="radiogroup" aria-label="按来源筛选">
+                <label class="filter-option">
+                  <span class="filter-option-main">
+                    <input type="radio" name="source-filter" value="all" checked data-filter-source />
+                    <span>全部来源</span>
                   </span>
-                  <span class="skill-description">{skill.description}</span>
-                </a>
-              </td>
-              <td class="updated-cell">{formatDate(skill.updatedAt)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                  <span class="filter-count">{skills.length}</span>
+                </label>
+                <label class="filter-option">
+                  <span class="filter-option-main">
+                    <input type="radio" name="source-filter" value="native" data-filter-source />
+                    <span>仓库自维护</span>
+                  </span>
+                  <span class="filter-count">{nativeCount}</span>
+                </label>
+                <label class="filter-option">
+                  <span class="filter-option-main">
+                    <input type="radio" name="source-filter" value="upstream" data-filter-source />
+                    <span>上游同步</span>
+                  </span>
+                  <span class="filter-count">{upstreamCount}</span>
+                </label>
+              </div>
+            </details>
 
-      <ul class="search-results" data-search-results aria-live="polite"></ul>
-      <div class="empty-state" data-empty-state hidden>没有找到匹配的 Skill。</div>
+            <details class="filter-group" open>
+              <summary>
+                <span>运行要求</span>
+                <i class="ph ph-caret-down" aria-hidden="true"></i>
+              </summary>
+              <div class="filter-options" role="radiogroup" aria-label="按运行要求筛选">
+                <label class="filter-option">
+                  <span class="filter-option-main">
+                    <input type="radio" name="req-filter" value="all" checked data-filter-req />
+                    <span>全部要求</span>
+                  </span>
+                  <span class="filter-count">{skills.length}</span>
+                </label>
+                <label class="filter-option">
+                  <span class="filter-option-main">
+                    <input type="radio" name="req-filter" value="zero" data-filter-req />
+                    <span>开箱即用</span>
+                  </span>
+                  <span class="filter-count">{zeroReqCount}</span>
+                </label>
+                <label class="filter-option">
+                  <span class="filter-option-main">
+                    <input type="radio" name="req-filter" value="deps" data-filter-req />
+                    <span>需要环境依赖</span>
+                  </span>
+                  <span class="filter-count">{depsReqCount}</span>
+                </label>
+              </div>
+            </details>
+          </div>
+
+          <div class="filter-drawer-footer">
+            <button type="button" class="btn" data-reset-filters>重置</button>
+            <button type="button" class="btn btn-primary" data-filter-apply>
+              查看 {skills.length} 个结果
+            </button>
+          </div>
+        </aside>
+
+        <div class="catalog-main">
+          <div class="catalog-toolbar">
+            <div class="catalog-status">
+              <span>
+                显示 <strong data-match-count aria-live="polite">{skills.length}</strong> / {skills.length} 个 Skills
+              </span>
+              <span class="badge badge-blue relevance-pill" data-relevance-pill hidden>按相关性排序</span>
+            </div>
+
+            <div class="sort-segmented" role="group" aria-label="排序方式">
+              <button type="button" data-sort="name" aria-pressed="true">名称</button>
+              <button type="button" data-sort="updated" aria-pressed="false">最近更新</button>
+            </div>
+          </div>
+
+          <div class="active-filters" data-active-filters hidden></div>
+
+          <div class="skill-grid" data-skill-grid>
+            {skills.map(skill => (
+              <article
+                class="skill-card"
+                data-skill-card
+                data-name={skill.name}
+                data-category={skill.category}
+                data-category-label={skill.categoryLabel}
+                data-source={skill.upstream ? 'upstream' : 'native'}
+                data-req={skill.requirements.length > 0 ? 'deps' : 'zero'}
+                data-updated={skill.updatedAt ?? ''}
+              >
+                <div class="skill-card-body">
+                  <div class="skill-card-head">
+                    <h2 class="skill-card-title">
+                      <a class="skill-card-link" href={skillHref(skill.name)}>{skill.name}</a>
+                    </h2>
+                    <span class="badge">{skill.categoryLabel}</span>
+                  </div>
+
+                  <p class="skill-card-desc">{skill.description}</p>
+                  <div class="card-snippet" data-card-snippet hidden></div>
+
+                  <div class="skill-card-tags">
+                    <span class="badge badge-subtle">
+                      {skill.upstream ? '上游同步' : '自维护'}
+                    </span>
+                    {skill.requirements.length === 0 ? (
+                      <span class="badge badge-success">开箱即用</span>
+                    ) : (
+                      <span class="badge badge-subtle">{skill.requirements.length} 项环境要求</span>
+                    )}
+                    <span class="badge badge-subtle">{skill.files.length} 文件</span>
+                  </div>
+                </div>
+
+                <div class="skill-card-footer">
+                  <span class="card-meta-date">{formatDate(skill.updatedAt)}</span>
+                  <div class="card-actions">
+                    <button
+                      type="button"
+                      class="card-copy-btn"
+                      data-copy={skill.installCommand}
+                      data-copy-toast={`已复制 ${skill.name} 安装命令`}
+                      aria-label={`复制 ${skill.name} 安装命令`}
+                      title="复制安装命令"
+                    >
+                      <i class="ph ph-copy" aria-hidden="true"></i>
+                      <i class="ph ph-check copy-success" aria-hidden="true"></i>
+                      <span>安装命令</span>
+                    </button>
+                    <i class="ph ph-arrow-up-right card-arrow" aria-hidden="true"></i>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div class="catalog-empty" data-empty-state hidden>
+            <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+            <h3 data-empty-title>没有找到匹配的 Skill</h3>
+            <p data-empty-desc>尝试调整关键词，或清除部分筛选条件后重试。</p>
+            <button type="button" class="btn" data-reset-filters>重置全部筛选</button>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
   <script>
-    type SearchEntry = {
-      name: string;
-      category: string;
-      categoryLabel: string;
-      description: string;
-      updatedAt: string | null;
-      source: string;
-      filePaths: string[];
-      text: string;
-    };
+    import {
+      extractExcerpt,
+      loadSearchIndex,
+      parseSearchTerms,
+      renderHighlightedText,
+      scoreSearchEntry,
+    } from '../lib/search-client';
+
+    type SourceFilter = 'all' | 'native' | 'upstream';
+    type ReqFilter = 'all' | 'zero' | 'deps';
+    type SortMode = 'name' | 'updated';
 
     const catalog = document.querySelector<HTMLElement>('[data-catalog]');
-    const input = catalog?.querySelector<HTMLInputElement>('[data-search-input]');
-    const table = catalog?.querySelector<HTMLElement>('[data-skill-table]');
-    const rowsRoot = catalog?.querySelector<HTMLElement>('[data-skill-rows]');
-    const resultsRoot = catalog?.querySelector<HTMLUListElement>('[data-search-results]');
-    const emptyState = catalog?.querySelector<HTMLElement>('[data-empty-state]');
-    const matchCount = catalog?.querySelector<HTMLElement>('[data-match-count]');
-    const categoryButtons = [...(catalog?.querySelectorAll<HTMLButtonElement>('[data-category-filter]') ?? [])];
+    const grid = catalog?.querySelector<HTMLElement>('[data-skill-grid]');
+    const cards = [...(grid?.querySelectorAll<HTMLElement>('[data-skill-card]') ?? [])];
+    const searchInputs = [...(catalog?.querySelectorAll<HTMLInputElement>('[data-home-search]') ?? [])];
+    const clearButtons = [...(catalog?.querySelectorAll<HTMLButtonElement>('[data-search-clear]') ?? [])];
+    const shortcutHint = catalog?.querySelector<HTMLElement>('[data-search-shortcut]');
+    const categoryInputs = [...(catalog?.querySelectorAll<HTMLInputElement>('[data-filter-category]') ?? [])];
+    const sourceInputs = [...(catalog?.querySelectorAll<HTMLInputElement>('[data-filter-source]') ?? [])];
+    const reqInputs = [...(catalog?.querySelectorAll<HTMLInputElement>('[data-filter-req]') ?? [])];
     const sortButtons = [...(catalog?.querySelectorAll<HTMLButtonElement>('[data-sort]') ?? [])];
-    const rows = [...(rowsRoot?.querySelectorAll<HTMLTableRowElement>('[data-name]') ?? [])];
+    const resetButtons = [...(catalog?.querySelectorAll<HTMLButtonElement>('[data-reset-filters]') ?? [])];
+    const activeFiltersBar = catalog?.querySelector<HTMLElement>('[data-active-filters]');
+    const matchCountEl = catalog?.querySelector<HTMLElement>('[data-match-count]');
+    const relevancePill = catalog?.querySelector<HTMLElement>('[data-relevance-pill]');
+    const emptyState = catalog?.querySelector<HTMLElement>('[data-empty-state]');
+    const emptyTitle = catalog?.querySelector<HTMLElement>('[data-empty-title]');
+    const emptyDesc = catalog?.querySelector<HTMLElement>('[data-empty-desc]');
+    const mobileFilterBadge = catalog?.querySelector<HTMLElement>('[data-mobile-filter-badge]');
+    const filterApplyBtn = catalog?.querySelector<HTMLButtonElement>('[data-filter-apply]');
+
+    const sidebar = catalog?.querySelector<HTMLElement>('[data-filter-sidebar]');
+    const openDrawerBtn = catalog?.querySelector<HTMLButtonElement>('[data-filter-open]');
+    const closeDrawerBtn = catalog?.querySelector<HTMLButtonElement>('[data-filter-close]');
+    const backdrop = catalog?.querySelector<HTMLElement>('[data-filter-backdrop]');
+    const mobileMedia = window.matchMedia('(max-width: 860px)');
     const base = catalog?.dataset.base ?? '/';
-    let indexPromise: Promise<SearchEntry[]> | null = null;
-    let selectedCategory = 'all';
-    let searchRevision = 0;
 
-    function loadIndex() {
-      indexPromise ??= fetch(`${base}search-index.json`).then(response => {
-        if (!response.ok) throw new Error('搜索索引加载失败');
-        return response.json() as Promise<SearchEntry[]>;
-      }).catch(error => {
-        indexPromise = null;
-        throw error;
-      });
-      return indexPromise;
+    const categoryLabels = new Map<string, string>(
+      categoryInputs.map(input => [input.value, input.dataset.label ?? input.value]),
+    );
+    const sourceLabels: Record<SourceFilter, string> = {
+      all: '全部来源',
+      native: '仓库自维护',
+      upstream: '上游同步',
+    };
+    const reqLabels: Record<ReqFilter, string> = {
+      all: '全部要求',
+      zero: '开箱即用',
+      deps: '需要环境依赖',
+    };
+
+    let query = '';
+    let selectedCategories = new Set<string>();
+    let selectedSource: SourceFilter = 'all';
+    let selectedReq: ReqFilter = 'all';
+    let sortMode: SortMode = 'name';
+    let applyRevision = 0;
+
+    function readStateFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      query = params.get('q')?.trim() ?? '';
+
+      const catParam = params.get('cat') ?? '';
+      selectedCategories = new Set(
+        catParam
+          .split(',')
+          .map(item => item.trim())
+          .filter(item => categoryLabels.has(item)),
+      );
+
+      const src = params.get('source');
+      selectedSource = src === 'native' || src === 'upstream' ? src : 'all';
+
+      const req = params.get('req');
+      selectedReq = req === 'zero' || req === 'deps' ? req : 'all';
+
+      const sort = params.get('sort');
+      sortMode = sort === 'updated' ? 'updated' : 'name';
     }
 
-    function normalized(value: string) {
-      return value.toLocaleLowerCase('zh-CN');
-    }
-
-    function score(entry: SearchEntry, terms: string[]) {
-      const name = normalized(entry.name);
-      const description = normalized(entry.description);
-      const paths = normalized(entry.filePaths.join(' '));
-      const text = normalized(entry.text);
-      let total = 0;
-      for (const term of terms) {
-        if (!text.includes(term) && !paths.includes(term) && !description.includes(term) && !name.includes(term)) {
-          return -1;
-        }
-        if (name === term) total += 100;
-        else if (name.startsWith(term)) total += 60;
-        else if (name.includes(term)) total += 40;
-        if (description.includes(term)) total += 18;
-        if (paths.includes(term)) total += 10;
-        if (text.includes(term)) total += 4;
+    function syncControlsFromState() {
+      for (const input of searchInputs) {
+        if (input.value !== query) input.value = query;
       }
-      return total;
+      const hasQuery = query.length > 0;
+      for (const btn of clearButtons) btn.hidden = !hasQuery;
+      if (shortcutHint) shortcutHint.hidden = hasQuery;
+
+      for (const checkbox of categoryInputs) {
+        checkbox.checked = selectedCategories.has(checkbox.value);
+      }
+      for (const radio of sourceInputs) {
+        radio.checked = radio.value === selectedSource;
+      }
+      for (const radio of reqInputs) {
+        radio.checked = radio.value === selectedReq;
+      }
+      for (const button of sortButtons) {
+        button.setAttribute('aria-pressed', String(button.dataset.sort === sortMode));
+      }
     }
 
-    function excerpt(entry: SearchEntry, terms: string[]) {
-      const source = `${entry.description}\n${entry.filePaths.join(' · ')}\n${entry.text}`.replace(/\s+/g, ' ').trim();
-      const lower = normalized(source);
-      const positions = terms.map(term => lower.indexOf(term)).filter(position => position >= 0);
-      const hit = positions.length > 0 ? Math.min(...positions) : 0;
-      const start = Math.max(0, hit - 64);
-      const end = Math.min(source.length, hit + 150);
-      return `${start > 0 ? '…' : ''}${source.slice(start, end)}${end < source.length ? '…' : ''}`;
+    function writeStateToUrl() {
+      const params = new URLSearchParams();
+      if (query) params.set('q', query);
+      if (selectedCategories.size > 0) params.set('cat', [...selectedCategories].join(','));
+      if (selectedSource !== 'all') params.set('source', selectedSource);
+      if (selectedReq !== 'all') params.set('req', selectedReq);
+      if (sortMode !== 'name') params.set('sort', sortMode);
+
+      const searchStr = params.toString();
+      const nextUrl = `${window.location.pathname}${searchStr ? `?${searchStr}` : ''}${window.location.hash}`;
+      window.history.replaceState(null, '', nextUrl);
     }
 
-    function createResult(entry: SearchEntry, terms: string[]) {
-      const item = document.createElement('li');
-      item.className = 'search-result';
-      const link = document.createElement('a');
-      link.href = `${base}skills/${encodeURIComponent(entry.name)}/`;
-      const summary = document.createElement('div');
-      const name = document.createElement('strong');
-      name.textContent = entry.name;
-      const identity = document.createElement('div');
-      identity.className = 'skill-identity';
-      const category = document.createElement('span');
-      category.className = 'category-label';
-      category.textContent = entry.categoryLabel;
-      identity.append(name, category);
-      const description = document.createElement('p');
-      description.textContent = entry.description;
-      const snippet = document.createElement('div');
-      snippet.className = 'snippet';
-      snippet.textContent = excerpt(entry, terms);
-      summary.append(identity, description);
-      link.append(summary, snippet);
-      item.append(link);
-      return item;
-    }
+    function renderActiveChips() {
+      if (!activeFiltersBar) return;
+      const chips: HTMLButtonElement[] = [];
 
-    async function search() {
-      if (!input || !resultsRoot || !table || !emptyState) return;
-      const revision = ++searchRevision;
-      const category = selectedCategory;
-      const terms = normalized(input.value).trim().split(/\s+/).filter(Boolean);
-      for (const button of sortButtons) button.disabled = terms.length > 0;
-      resultsRoot.classList.remove('is-visible');
-      resultsRoot.replaceChildren();
-      emptyState.textContent = '没有找到匹配的 Skill。';
-      if (terms.length === 0) {
-        let count = 0;
-        for (const row of rows) {
-          row.hidden = category !== 'all' && row.dataset.category !== category;
-          if (!row.hidden) count += 1;
-        }
-        table.hidden = false;
-        emptyState.hidden = count > 0;
-        if (matchCount) matchCount.textContent = String(count);
+      function addChip(label: string, onRemove: () => void) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'active-chip';
+        chip.textContent = label;
+        const icon = document.createElement('i');
+        icon.className = 'ph ph-x';
+        icon.setAttribute('aria-hidden', 'true');
+        chip.append(icon);
+        chip.addEventListener('click', onRemove);
+        chips.push(chip);
+      }
+
+      if (query) {
+        addChip(`搜索：${query}`, () => {
+          query = '';
+          syncControlsFromState();
+          void applyFilters(true);
+        });
+      }
+
+      for (const catId of selectedCategories) {
+        addChip(`分类：${categoryLabels.get(catId) ?? catId}`, () => {
+          selectedCategories.delete(catId);
+          syncControlsFromState();
+          void applyFilters(true);
+        });
+      }
+
+      if (selectedSource !== 'all') {
+        addChip(`来源：${sourceLabels[selectedSource]}`, () => {
+          selectedSource = 'all';
+          syncControlsFromState();
+          void applyFilters(true);
+        });
+      }
+
+      if (selectedReq !== 'all') {
+        addChip(`要求：${reqLabels[selectedReq]}`, () => {
+          selectedReq = 'all';
+          syncControlsFromState();
+          void applyFilters(true);
+        });
+      }
+
+      const sidebarFilterCount = selectedCategories.size
+        + (selectedSource !== 'all' ? 1 : 0)
+        + (selectedReq !== 'all' ? 1 : 0);
+
+      if (mobileFilterBadge) {
+        mobileFilterBadge.textContent = String(sidebarFilterCount);
+        mobileFilterBadge.hidden = sidebarFilterCount === 0;
+      }
+
+      if (chips.length === 0) {
+        activeFiltersBar.replaceChildren();
+        activeFiltersBar.hidden = true;
         return;
       }
 
-      table.hidden = true;
-      emptyState.hidden = false;
-      emptyState.textContent = '正在搜索…';
-      if (matchCount) matchCount.textContent = '…';
-      try {
-        const searchIndex = await loadIndex();
-        if (revision !== searchRevision) return;
-        const matches = searchIndex
-          .filter(entry => category === 'all' || entry.category === category)
-          .map(entry => ({ entry, score: score(entry, terms) }))
-          .filter(match => match.score >= 0)
-          .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name));
-        resultsRoot.replaceChildren(...matches.map(match => createResult(match.entry, terms)));
-        resultsRoot.classList.toggle('is-visible', matches.length > 0);
-        emptyState.textContent = '没有找到匹配的 Skill。';
-        emptyState.hidden = matches.length > 0;
-        if (matchCount) matchCount.textContent = String(matches.length);
-      }
-      catch {
-        if (revision !== searchRevision) return;
-        emptyState.textContent = '搜索索引加载失败，请修改关键词重试，或清空搜索继续浏览分类。';
-        if (matchCount) matchCount.textContent = '—';
-      }
+      const resetAll = document.createElement('button');
+      resetAll.type = 'button';
+      resetAll.className = 'reset-filters-btn';
+      resetAll.textContent = '全部重置';
+      resetAll.addEventListener('click', () => resetAllFilters());
+
+      activeFiltersBar.replaceChildren(...chips, resetAll);
+      activeFiltersBar.hidden = false;
     }
 
-    for (const button of categoryButtons) {
-      button.addEventListener('click', () => {
-        selectedCategory = button.dataset.categoryFilter ?? 'all';
-        for (const candidate of categoryButtons) {
-          candidate.setAttribute('aria-pressed', String(candidate === button));
+    function matchesFacets(card: HTMLElement): boolean {
+      const cat = card.dataset.category ?? '';
+      const src = card.dataset.source ?? '';
+      const req = card.dataset.req ?? '';
+      if (selectedCategories.size > 0 && !selectedCategories.has(cat)) return false;
+      if (selectedSource !== 'all' && src !== selectedSource) return false;
+      if (selectedReq !== 'all' && req !== selectedReq) return false;
+      return true;
+    }
+
+    function sortCardsDefault(list: HTMLElement[]): HTMLElement[] {
+      return [...list].sort((a, b) => {
+        if (sortMode === 'updated') {
+          return (b.dataset.updated ?? '').localeCompare(a.dataset.updated ?? '')
+            || (a.dataset.name ?? '').localeCompare(b.dataset.name ?? '');
         }
-        void search();
+        return (a.dataset.name ?? '').localeCompare(b.dataset.name ?? '');
       });
     }
 
-    input?.addEventListener('input', () => void search());
-    document.addEventListener('keydown', event => {
-      const target = event.target as HTMLElement;
-      if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(target.tagName)) {
-        event.preventDefault();
-        input?.focus();
+    async function applyFilters(syncUrl = false) {
+      if (!grid || !emptyState) return;
+      const revision = ++applyRevision;
+      if (syncUrl) writeStateToUrl();
+      renderActiveChips();
+
+      const terms = parseSearchTerms(query);
+      const isSearching = terms.length > 0;
+      for (const button of sortButtons) button.disabled = isSearching;
+      if (relevancePill) relevancePill.hidden = !isSearching;
+
+      if (!isSearching) {
+        const ordered = sortCardsDefault(cards);
+        let visibleCount = 0;
+        for (const card of ordered) {
+          const visible = matchesFacets(card);
+          card.hidden = !visible;
+          const snippetEl = card.querySelector<HTMLElement>('[data-card-snippet]');
+          if (snippetEl) {
+            snippetEl.hidden = true;
+            snippetEl.replaceChildren();
+          }
+          if (visible) visibleCount += 1;
+        }
+        grid.append(...ordered);
+        if (matchCountEl) matchCountEl.textContent = String(visibleCount);
+        if (filterApplyBtn) filterApplyBtn.textContent = `查看 ${visibleCount} 个结果`;
+        emptyState.hidden = visibleCount > 0;
+        if (emptyTitle) emptyTitle.textContent = '没有找到匹配的 Skill';
+        if (emptyDesc) emptyDesc.textContent = '尝试调整关键词，或清除部分筛选条件后重试。';
+        return;
       }
-    });
+
+      if (matchCountEl) matchCountEl.textContent = '…';
+      try {
+        const index = await loadSearchIndex(base);
+        if (revision !== applyRevision) return;
+
+        const scoreMap = new Map<string, { score: number; snippet: string }>();
+        for (const entry of index) {
+          const entryScore = scoreSearchEntry(entry, terms);
+          if (entryScore >= 0) {
+            scoreMap.set(entry.name, {
+              score: entryScore,
+              snippet: extractExcerpt(entry, terms),
+            });
+          }
+        }
+
+        const matchedCards: Array<{ card: HTMLElement; score: number }> = [];
+        const hiddenCards: HTMLElement[] = [];
+
+        for (const card of cards) {
+          const name = card.dataset.name ?? '';
+          const match = scoreMap.get(name);
+          const snippetEl = card.querySelector<HTMLElement>('[data-card-snippet]');
+
+          if (match && matchesFacets(card)) {
+            card.hidden = false;
+            if (snippetEl) {
+              renderHighlightedText(snippetEl, match.snippet, terms);
+              snippetEl.hidden = false;
+            }
+            matchedCards.push({ card, score: match.score });
+          }
+          else {
+            card.hidden = true;
+            if (snippetEl) {
+              snippetEl.hidden = true;
+              snippetEl.replaceChildren();
+            }
+            hiddenCards.push(card);
+          }
+        }
+
+        matchedCards.sort((a, b) =>
+          b.score - a.score || (a.card.dataset.name ?? '').localeCompare(b.card.dataset.name ?? ''),
+        );
+        grid.append(...matchedCards.map(item => item.card), ...hiddenCards);
+
+        const visibleCount = matchedCards.length;
+        if (matchCountEl) matchCountEl.textContent = String(visibleCount);
+        if (filterApplyBtn) filterApplyBtn.textContent = `查看 ${visibleCount} 个结果`;
+        emptyState.hidden = visibleCount > 0;
+        if (emptyTitle) emptyTitle.textContent = '没有找到匹配的 Skill';
+        if (emptyDesc) emptyDesc.textContent = '尝试更换搜索词，或清除部分筛选条件。';
+      }
+      catch {
+        if (revision !== applyRevision) return;
+        for (const card of cards) card.hidden = true;
+        if (matchCountEl) matchCountEl.textContent = '—';
+        emptyState.hidden = false;
+        if (emptyTitle) emptyTitle.textContent = '搜索索引加载失败';
+        if (emptyDesc) emptyDesc.textContent = '请稍后重试，或清空搜索继续按分类浏览。';
+      }
+    }
+
+    function resetAllFilters() {
+      query = '';
+      selectedCategories = new Set();
+      selectedSource = 'all';
+      selectedReq = 'all';
+      sortMode = 'name';
+      syncControlsFromState();
+      void applyFilters(true);
+    }
+
+    function setDrawerOpen(open: boolean, returnFocus = false) {
+      if (!sidebar || !openDrawerBtn || !backdrop) return;
+      const isOpen = open && mobileMedia.matches;
+      sidebar.classList.toggle('is-open', isOpen);
+      backdrop.classList.toggle('is-visible', isOpen);
+      openDrawerBtn.setAttribute('aria-expanded', String(isOpen));
+      sidebar.toggleAttribute('inert', mobileMedia.matches && !isOpen);
+      document.body.classList.toggle('has-modal-open', isOpen);
+
+      if (isOpen) {
+        closeDrawerBtn?.focus();
+      }
+      else if (returnFocus) {
+        openDrawerBtn.focus();
+      }
+    }
+
+    for (const input of searchInputs) {
+      input.addEventListener('input', () => {
+        query = input.value.trim();
+        syncControlsFromState();
+        void applyFilters(true);
+      });
+    }
+
+    for (const btn of clearButtons) {
+      btn.addEventListener('click', () => {
+        query = '';
+        syncControlsFromState();
+        void applyFilters(true);
+        const targetMode = btn.dataset.searchClear;
+        catalog?.querySelector<HTMLInputElement>(`[data-home-search="${targetMode}"]`)?.focus();
+      });
+    }
+
+    for (const checkbox of categoryInputs) {
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked) selectedCategories.add(checkbox.value);
+        else selectedCategories.delete(checkbox.value);
+        void applyFilters(true);
+      });
+    }
+
+    for (const radio of sourceInputs) {
+      radio.addEventListener('change', () => {
+        if (radio.checked) {
+          selectedSource = radio.value as SourceFilter;
+          void applyFilters(true);
+        }
+      });
+    }
+
+    for (const radio of reqInputs) {
+      radio.addEventListener('change', () => {
+        if (radio.checked) {
+          selectedReq = radio.value as ReqFilter;
+          void applyFilters(true);
+        }
+      });
+    }
 
     for (const button of sortButtons) {
       button.addEventListener('click', () => {
-        const sort = button.dataset.sort;
-        for (const candidate of sortButtons) candidate.setAttribute('aria-pressed', String(candidate === button));
-        const sorted = [...rows].sort((a, b) => sort === 'updated'
-          ? (b.dataset.updated ?? '').localeCompare(a.dataset.updated ?? '') || (a.dataset.name ?? '').localeCompare(b.dataset.name ?? '')
-          : (a.dataset.name ?? '').localeCompare(b.dataset.name ?? ''));
-        rowsRoot?.append(...sorted);
+        const nextSort = button.dataset.sort as SortMode | undefined;
+        if (!nextSort) return;
+        sortMode = nextSort;
+        syncControlsFromState();
+        void applyFilters(true);
       });
     }
+
+    for (const button of resetButtons) {
+      button.addEventListener('click', () => resetAllFilters());
+    }
+
+    openDrawerBtn?.addEventListener('click', () => setDrawerOpen(true));
+    closeDrawerBtn?.addEventListener('click', () => setDrawerOpen(false, true));
+    filterApplyBtn?.addEventListener('click', () => setDrawerOpen(false, true));
+    backdrop?.addEventListener('click', () => setDrawerOpen(false, true));
+    mobileMedia.addEventListener('change', () => setDrawerOpen(false));
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && sidebar?.classList.contains('is-open')) {
+        setDrawerOpen(false, true);
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+      const isEditable = target
+        && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
+
+      if (event.key === '/' && !isEditable) {
+        const cmdOpen = document.querySelector('.cmd-overlay.is-open');
+        if (cmdOpen) return;
+        event.preventDefault();
+        const targetSearch = mobileMedia.matches
+          ? catalog?.querySelector<HTMLInputElement>('[data-home-search="mobile"]')
+          : catalog?.querySelector<HTMLInputElement>('[data-home-search="desktop"]');
+        targetSearch?.focus();
+      }
+    });
+
+    window.addEventListener('popstate', () => {
+      readStateFromUrl();
+      syncControlsFromState();
+      void applyFilters(false);
+    });
+
+    readStateFromUrl();
+    syncControlsFromState();
+    setDrawerOpen(false);
+    void applyFilters(false);
   </script>
 </BaseLayout>

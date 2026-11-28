@@ -4,14 +4,20 @@ import { withBase } from '../lib/paths';
 ---
 
 <BaseLayout title="页面不存在" noindex>
-  <main class="page-shell">
-    <section class="file-hero">
-      <p class="eyebrow">404 / NOT FOUND</p>
-      <h1>这里没有这个 Skill。</h1>
-      <div class="file-toolbar">
-        <a class="button-link" href={withBase()}>
-          <i class="ph ph-arrow-left" aria-hidden="true"></i> 返回目录
+  <main class="container-reading not-found-wrap">
+    <section class="not-found-card" aria-labelledby="not-found-title">
+      <p class="not-found-code">404 / NOT FOUND</p>
+      <h1 id="not-found-title">未找到该页面或 Skill</h1>
+      <p>链接可能已变更或该 Skill 已移除，你可以返回目录浏览，或使用全局搜索快速定位。</p>
+      <div class="not-found-actions">
+        <a class="btn btn-primary" href={withBase()}>
+          <i class="ph ph-arrow-left" aria-hidden="true"></i>
+          返回目录
         </a>
+        <button type="button" class="btn" data-cmd-open>
+          <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+          搜索 Skills (⌘K)
+        </button>
       </div>
     </section>
   </main>

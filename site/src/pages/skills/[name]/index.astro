@@ -1,8 +1,10 @@
 ---
+import FileTree from '../../../components/FileTree.astro';
 import InstallCommand from '../../../components/InstallCommand.astro';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { buildFileTree, countFolders } from '../../../lib/file-tree';
 import { renderMarkdown } from '../../../lib/markdown';
-import { fileHref, formatBytes, formatDate, rawFileHref, skillHref, withBase, zipHref } from '../../../lib/paths';
+import { formatDate, skillHref, withBase, zipHref } from '../../../lib/paths';
 import { loadCatalog } from '../../../../../scripts/site-catalog.mjs';
 
 export async function getStaticPaths() {
@@ -17,7 +19,10 @@ const { html, toc } = await renderMarkdown(skill.markdown, {
   currentPath: 'SKILL.md',
   filePaths,
 });
-const visibleToc = toc.filter(item => item.depth === 2 || item.depth === 3).slice(0, 18);
+const visibleToc = toc.filter(item => item.depth === 2 || item.depth === 3).slice(0, 24);
+const fileTree = buildFileTree(skill.files);
+const folderCount = countFolders(fileTree);
+const defaultExpandDepth = skill.files.length > 24 ? 1 : 2;
 
 function displayMetadata(value: unknown): string {
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
@@ -25,57 +30,87 @@ function displayMetadata(value: unknown): string {
   }
   return JSON.stringify(value);
 }
-
-function fileIcon(kind: string): string {
-  if (kind === 'image') return 'ph-image';
-  if (kind === 'markdown' || kind === 'text') return 'ph-file-text';
-  return 'ph-file';
-}
 ---
 
 <BaseLayout title={skill.name} description={skill.description}>
-  <main class="page-shell">
-    <header class="detail-hero">
-      <nav class="breadcrumb" aria-label="面包屑">
-        <a href={withBase()}>skills</a><span>/</span><span>{skill.name}</span>
-      </nav>
-      <h1>{skill.name}</h1>
-      <span class="category-label">{skill.categoryLabel}</span>
-      <p class="detail-description">{skill.description}</p>
-      <div class="detail-actions">
-        <InstallCommand command={skill.installCommand} />
-        <a class="button-link" href={zipHref(skill.name)} download>
-          <i class="ph ph-download-simple" aria-hidden="true"></i> 下载 ZIP
-        </a>
+  <main>
+    <section class="detail-band">
+      <div class="container-reading detail-hero">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href={withBase()}>目录</a>
+          <span class="breadcrumb-sep" aria-hidden="true">/</span>
+          <span aria-current="page">{skill.name}</span>
+        </nav>
+
+        <div class="detail-title-row">
+          <h1>{skill.name}</h1>
+          <span class="badge">{skill.categoryLabel}</span>
+          <span class="badge badge-subtle">
+            {skill.upstream ? '上游同步' : '仓库自维护'}
+          </span>
+          {skill.requirements.length === 0 && (
+            <span class="badge badge-success">开箱即用</span>
+          )}
+        </div>
+
+        <p class="detail-description">{skill.description}</p>
+
+        <div class="detail-actions">
+          <InstallCommand command={skill.installCommand} />
+          <a class="btn" href={zipHref(skill.name)} download>
+            <i class="ph ph-download-simple" aria-hidden="true"></i>
+            下载 ZIP
+          </a>
+          <a class="btn" href="#skill-files">
+            <i class="ph ph-folder-open" aria-hidden="true"></i>
+            文件目录 ({skill.files.length})
+          </a>
+        </div>
+
+        {skill.skillDependencies.length > 0 && (
+          <div class="callout callout-amber">
+            <p class="callout-title">
+              <i class="ph ph-link" aria-hidden="true"></i>
+              关联依赖
+            </p>
+            <div>
+              上述安装命令会同时安装 {skill.skillDependencies.length} 个依赖 Skill：
+              {skill.skillDependencies.map((dependency: string, index: number) => (
+                <>
+                  <a href={skillHref(dependency)}>{dependency}</a>
+                  {index < skill.skillDependencies.length - 1 ? '、' : ''}
+                </>
+              ))}
+              。
+            </div>
+          </div>
+        )}
+
+        {skill.requirements.length > 0 && (
+          <div class="callout">
+            <p class="callout-title">
+              <i class="ph ph-wrench" aria-hidden="true"></i>
+              运行前要求
+            </p>
+            <ul class="requirements-list">
+              {skill.requirements.map((requirement: { title: string; description: string; url?: string }) => (
+                <li>
+                  {requirement.url ? (
+                    <a class="requirement-link" href={requirement.url} target="_blank" rel="noreferrer">
+                      {requirement.title}
+                      <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+                    </a>
+                  ) : (
+                    <strong>{requirement.title}</strong>
+                  )}
+                  ： {requirement.description}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
-      {skill.skillDependencies.length > 0 && (
-        <div class="dependency-note">
-          此命令会同时安装 {skill.skillDependencies.length} 个依赖 {' '}:{' '}
-          {skill.skillDependencies.map((dependency: string, index: number) => (
-            <><a href={skillHref(dependency)}>{dependency}</a>{index < skill.skillDependencies.length - 1 ? '、' : ''}</>
-          ))}。
-        </div>
-      )}
-      {skill.requirements.length > 0 && (
-        <div class="requirements">
-          <strong>运行前要求</strong>
-          <ul class="requirements-list">
-            {skill.requirements.map((requirement: { title: string; description: string; url?: string }) => (
-              <li>
-                {requirement.url ? (
-                  <a class="requirement-link" href={requirement.url} target="_blank" rel="noreferrer">
-                    {requirement.title} <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
-                  </a>
-                ) : (
-                  <span>{requirement.title}</span>
-                )}
-                {' '}:{' '}{requirement.description}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </header>
+    </section>
 
     <button
       class="mobile-sidebar-trigger"
@@ -89,79 +124,112 @@ function fileIcon(kind: string): string {
     </button>
     <div class="mobile-sidebar-backdrop" data-mobile-sidebar-backdrop></div>
 
-    <div class="detail-grid">
+    <div class="container-reading detail-grid">
       <div>
         <section class="content-section" aria-labelledby="skill-document">
-          <h2 class="section-heading" id="skill-document">SKILL.md</h2>
-          <article class="prose" data-pagefind-body set:html={html}></article>
+          <div class="section-header-bar">
+            <h2 class="section-heading" id="skill-document">
+              <i class="ph ph-article" aria-hidden="true"></i>
+              SKILL.md
+            </h2>
+          </div>
+          <div class="doc-card">
+            <article class="prose" data-pagefind-body set:html={html}></article>
+          </div>
         </section>
 
         <section class="content-section" aria-labelledby="skill-files">
-          <h2 class="section-heading" id="skill-files">FILES · {skill.files.length}</h2>
-          <ul class="file-list">
-            {skill.files.map((file: { path: string; kind: string; previewable: boolean; size: number }) => (
-              <li style={`--depth:${Math.max(0, file.path.split('/').length - 1)}`}>
-                {file.previewable ? (
-                  <a href={fileHref(skill.name, file.path)}>
-                    <i class={`ph ${fileIcon(file.kind)}`} aria-hidden="true"></i>
-                    <span class="file-path">{file.path}</span>
-                    <span class="file-size">{formatBytes(file.size)}</span>
-                  </a>
-                ) : (
-                  <a href={rawFileHref(skill.name, file.path)} download>
-                    <i class="ph ph-file" aria-hidden="true"></i>
-                    <span class="file-path">{file.path}</span>
-                    <span class="file-size">{formatBytes(file.size)}</span>
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
+          <div class="section-header-bar">
+            <h2 class="section-heading" id="skill-files">
+              <i class="ph ph-folder-open" aria-hidden="true"></i>
+              文件目录
+              <span class="badge badge-subtle">{skill.files.length} 个文件</span>
+            </h2>
+            {folderCount > 0 && (
+              <button
+                type="button"
+                class="btn btn-sm"
+                data-tree-toggle
+                data-expanded={defaultExpandDepth > 1 ? 'true' : 'false'}
+              >
+                {defaultExpandDepth > 1 ? '全部收起' : '全部展开'}
+              </button>
+            )}
+          </div>
+
+          <div class="file-tree-card" data-file-tree-root>
+            <FileTree
+              skillName={skill.name}
+              nodes={fileTree}
+              expandDepth={defaultExpandDepth}
+            />
+          </div>
         </section>
       </div>
 
       <aside class="detail-sidebar" id="skill-info-sidebar" aria-label="Skill 信息" data-mobile-sidebar>
         <div class="mobile-sidebar-header">
           <span>页面信息</span>
-          <button class="mobile-sidebar-close" type="button" aria-label="关闭页面信息" data-mobile-sidebar-close>
+          <button class="icon-button" type="button" aria-label="关闭页面信息" data-mobile-sidebar-close>
             <i class="ph ph-x" aria-hidden="true"></i>
           </button>
         </div>
 
         <section class="sidebar-block">
-          <h2>Metadata</h2>
+          <h2>元数据</h2>
           <dl class="metadata-list">
-            <div><dt>Updated</dt><dd>{formatDate(skill.updatedAt)}</dd></div>
-            <div><dt>Files</dt><dd>{skill.files.length}</dd></div>
+            <div class="metadata-item">
+              <dt>最近更新</dt>
+              <dd>{formatDate(skill.updatedAt)}</dd>
+            </div>
+            <div class="metadata-item">
+              <dt>文件数量</dt>
+              <dd>{skill.files.length}</dd>
+            </div>
+            <div class="metadata-item">
+              <dt>来源类型</dt>
+              <dd>{skill.upstream ? '上游同步' : '自维护'}</dd>
+            </div>
             {skill.metadata.map((item: { key: string; value: unknown }) => (
-              <div><dt>{item.key}</dt><dd>{displayMetadata(item.value)}</dd></div>
+              <div class="metadata-item">
+                <dt>{item.key}</dt>
+                <dd>{displayMetadata(item.value)}</dd>
+              </div>
             ))}
           </dl>
         </section>
 
         {visibleToc.length > 0 && (
           <section class="sidebar-block">
-            <h2>On this page</h2>
-            <ol class="toc-list">
+            <h2>页面目录</h2>
+            <ol class="toc-list" data-toc-list>
               {visibleToc.map(item => (
-                <li><a class={`depth-${item.depth}`} href={`#${item.id}`}>{item.text}</a></li>
+                <li>
+                  <a class={`depth-${item.depth}`} href={`#${item.id}`} data-toc-link={item.id}>
+                    {item.text}
+                  </a>
+                </li>
               ))}
             </ol>
           </section>
         )}
 
         <section class="sidebar-block">
-          <h2>Source</h2>
+          <h2>源码链接</h2>
           <ul class="source-links">
             <li>
               <a href={skill.publishedSourceUrl} target="_blank" rel="noreferrer">
-                发布副本 <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+                <i class="ph ph-github-logo" aria-hidden="true"></i>
+                发布副本
+                <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
               </a>
             </li>
             {skill.upstream && (
               <li>
                 <a href={skill.upstream.directoryUrl} target="_blank" rel="noreferrer">
-                  原始上游 <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+                  <i class="ph ph-git-branch" aria-hidden="true"></i>
+                  原始上游
+                  <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
                 </a>
               </li>
             )}
@@ -173,25 +241,26 @@ function fileIcon(kind: string): string {
 </BaseLayout>
 
 <script>
+  // Mobile sidebar drawer
   const sidebar = document.querySelector<HTMLElement>('[data-mobile-sidebar]');
   const openButton = document.querySelector<HTMLButtonElement>('[data-mobile-sidebar-open]');
   const closeButton = document.querySelector<HTMLButtonElement>('[data-mobile-sidebar-close]');
   const backdrop = document.querySelector<HTMLElement>('[data-mobile-sidebar-backdrop]');
-  const mobileMedia = window.matchMedia('(max-width: 820px)');
+  const mobileMedia = window.matchMedia('(max-width: 900px)');
 
   function setSidebarOpen(open: boolean, returnFocus = false) {
     if (!sidebar || !openButton || !backdrop) return;
-
     const isOpen = open && mobileMedia.matches;
     sidebar.classList.toggle('is-open', isOpen);
     backdrop.classList.toggle('is-visible', isOpen);
     openButton.setAttribute('aria-expanded', String(isOpen));
     sidebar.toggleAttribute('inert', mobileMedia.matches && !isOpen);
-    document.body.classList.toggle('has-mobile-sidebar', isOpen);
+    document.body.classList.toggle('has-modal-open', isOpen);
 
     if (isOpen) {
       closeButton?.focus();
-    } else if (returnFocus) {
+    }
+    else if (returnFocus) {
       openButton.focus();
     }
   }
@@ -209,4 +278,55 @@ function fileIcon(kind: string): string {
   });
   mobileMedia.addEventListener('change', () => setSidebarOpen(false));
   setSidebarOpen(false);
+
+  // File tree expand/collapse all
+  const treeToggle = document.querySelector<HTMLButtonElement>('[data-tree-toggle]');
+  const treeRoot = document.querySelector<HTMLElement>('[data-file-tree-root]');
+  treeToggle?.addEventListener('click', () => {
+    if (!treeRoot) return;
+    const folders = [...treeRoot.querySelectorAll<HTMLDetailsElement>('[data-file-folder]')];
+    const shouldExpand = treeToggle.dataset.expanded !== 'true';
+    for (const folder of folders) {
+      folder.open = shouldExpand;
+    }
+    treeToggle.dataset.expanded = String(shouldExpand);
+    treeToggle.textContent = shouldExpand ? '全部收起' : '全部展开';
+  });
+
+  // TOC Scroll-spy active highlighting
+  const tocLinks = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')];
+  if (tocLinks.length > 0) {
+    const headingElements = tocLinks
+      .map(link => document.getElementById(link.dataset.tocLink ?? ''))
+      .filter((element): element is HTMLElement => element !== null);
+
+    const setActiveToc = (activeId: string) => {
+      for (const link of tocLinks) {
+        link.classList.toggle('is-active', link.dataset.tocLink === activeId);
+      }
+    };
+
+    if (headingElements.length > 0) {
+      setActiveToc(headingElements[0].id);
+
+      const observer = new IntersectionObserver(
+        entries => {
+          const visible = entries
+            .filter(entry => entry.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible.length > 0) {
+            setActiveToc(visible[0].target.id);
+          }
+        },
+        {
+          rootMargin: '-80px 0px -70% 0px',
+          threshold: [0, 1],
+        },
+      );
+
+      for (const heading of headingElements) {
+        observer.observe(heading);
+      }
+    }
+  }
 </script>

@@ -1,0 +1,59 @@
+---
+import { fileHref, formatBytes, rawFileHref } from '../lib/paths';
+import type { FileTreeNode } from '../lib/file-tree';
+
+type Props = {
+  skillName: string;
+  nodes: FileTreeNode[];
+  depth?: number;
+  expandDepth?: number;
+};
+
+const { skillName, nodes, depth = 0, expandDepth = 2 } = Astro.props;
+
+function fileIcon(kind: string): string {
+  if (kind === 'image') return 'ph-image';
+  if (kind === 'markdown') return 'ph-article';
+  if (kind === 'text') return 'ph-file-code';
+  return 'ph-file';
+}
+---
+
+<ul class="file-tree-list">
+  {nodes.map(node => (
+    <li>
+      {node.type === 'folder' ? (
+        <details class="file-tree-folder" open={depth < expandDepth} data-file-folder>
+          <summary>
+            <span class="tree-folder-main">
+              <i class="ph ph-caret-right tree-caret" aria-hidden="true"></i>
+              <i class="ph ph-folder tree-folder-icon" aria-hidden="true"></i>
+              <span>{node.name}/</span>
+            </span>
+            <span class="tree-folder-count">{node.fileCount} 项</span>
+          </summary>
+          <Astro.self
+            skillName={skillName}
+            nodes={node.children}
+            depth={depth + 1}
+            expandDepth={expandDepth}
+          />
+        </details>
+      ) : (
+        node.previewable ? (
+          <a class="file-tree-row" href={fileHref(skillName, node.path)}>
+            <i class={`ph ${fileIcon(node.kind)}`} aria-hidden="true"></i>
+            <span class="file-tree-name">{node.name}</span>
+            <span class="file-tree-meta">{formatBytes(node.size)}</span>
+          </a>
+        ) : (
+          <a class="file-tree-row" href={rawFileHref(skillName, node.path)} download>
+            <i class="ph ph-download-simple" aria-hidden="true"></i>
+            <span class="file-tree-name">{node.name}</span>
+            <span class="file-tree-meta">{formatBytes(node.size)}</span>
+          </a>
+        )
+      )}
+    </li>
+  ))}
+</ul>

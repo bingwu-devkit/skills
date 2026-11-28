@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises';
 
 import BaseLayout from '../../../../layouts/BaseLayout.astro';
-import { renderMarkdown } from '../../../../lib/markdown';
+import { highlightSourceFile, renderMarkdown } from '../../../../lib/markdown';
 import { formatBytes, rawFileHref, skillHref, withBase } from '../../../../lib/paths';
 import { loadCatalog } from '../../../../../../scripts/site-catalog.mjs';
 
@@ -17,52 +17,155 @@ export async function getStaticPaths() {
 const { skill, file } = Astro.props;
 const filePaths = new Set<string>(skill.files.map((candidate: { path: string }) => candidate.path));
 const publishedFileUrl = `${skill.publishedSourceUrl.replace('/tree/main/', '/blob/main/')}/${file.path.split('/').map(encodeURIComponent).join('/')}`;
+
 let content = '';
-let html = '';
+let renderedMarkdownHtml = '';
+let highlightedSource = { html: '', language: 'text', lineCount: 0 };
+
 if (file.kind === 'markdown' || file.kind === 'text') {
   content = await readFile(file.absolutePath, 'utf8');
+  highlightedSource = await highlightSourceFile(content, file.path);
 }
 if (file.kind === 'markdown') {
-  html = (await renderMarkdown(content, {
+  renderedMarkdownHtml = (await renderMarkdown(content, {
     skillName: skill.name,
     currentPath: file.path,
     filePaths,
   })).html;
 }
+
+const kindLabels: Record<string, string> = {
+  markdown: 'Markdown 文档',
+  text: '文本源码',
+  image: '图片资源',
+  binary: '二进制文件',
+};
 ---
 
 <BaseLayout title={`${file.path} · ${skill.name}`} description={`${skill.name} 中的 ${file.path}`} noindex>
-  <main class="page-shell">
-    <header class="file-hero">
-      <nav class="breadcrumb" aria-label="面包屑">
-        <a href={withBase()}>skills</a><span>/</span>
-        <a href={skillHref(skill.name)}>{skill.name}</a><span>/</span>
-        <span>{file.path}</span>
-      </nav>
-      <h1>{file.path}</h1>
-      <p class="muted">{formatBytes(file.size)} · {file.kind}</p>
-      <div class="file-toolbar">
-        <a class="button-link" href={rawFileHref(skill.name, file.path)} download>
-          <i class="ph ph-download-simple" aria-hidden="true"></i> 下载原始文件
-        </a>
-        <a class="button-link" href={publishedFileUrl} target="_blank" rel="noreferrer">
-          <i class="ph ph-github-logo" aria-hidden="true"></i> 在 GitHub 查看
-        </a>
-      </div>
-    </header>
+  <main>
+    <section class="detail-band">
+      <div class="container-reading file-hero">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href={withBase()}>目录</a>
+          <span class="breadcrumb-sep" aria-hidden="true">/</span>
+          <a href={skillHref(skill.name)}>{skill.name}</a>
+          <span class="breadcrumb-sep" aria-hidden="true">/</span>
+          <span aria-current="page">{file.path}</span>
+        </nav>
 
-    <section class="content-section" aria-label="文件预览">
-      {file.kind === 'markdown' && <article class="prose" data-pagefind-body set:html={html}></article>}
-      {file.kind === 'text' && <pre class="source-preview" data-pagefind-body><code>{content}</code></pre>}
-      {file.kind === 'image' && (
-        <div class="image-preview"><img src={rawFileHref(skill.name, file.path)} alt={`${file.path} 预览`} /></div>
-      )}
-      {file.kind === 'binary' && (
-        <div class="binary-preview">
-          <i class="ph ph-file" aria-hidden="true"></i>
-          <p>此文件不支持在线预览，请下载后查看。</p>
+        <div class="file-hero-top">
+          <div>
+            <h1>{file.path}</h1>
+            <div class="file-meta-pills">
+              <span class="badge">{kindLabels[file.kind] ?? file.kind}</span>
+              <span class="badge badge-subtle">{formatBytes(file.size)}</span>
+              {(file.kind === 'markdown' || file.kind === 'text') && (
+                <span class="badge badge-subtle">{highlightedSource.lineCount} 行</span>
+              )}
+            </div>
+          </div>
+
+          <div class="file-toolbar">
+            <a class="btn" href={skillHref(skill.name)}>
+              <i class="ph ph-arrow-left" aria-hidden="true"></i>
+              返回 Skill
+            </a>
+            {(file.kind === 'markdown' || file.kind === 'text') && (
+              <button
+                type="button"
+                class="btn"
+                data-copy={content}
+                data-copy-toast="已复制文件源码"
+                aria-label="复制文件源码"
+              >
+                <i class="ph ph-copy" aria-hidden="true"></i>
+                <i class="ph ph-check copy-success" aria-hidden="true"></i>
+                复制源码
+              </button>
+            )}
+            <a class="btn" href={rawFileHref(skill.name, file.path)} download>
+              <i class="ph ph-download-simple" aria-hidden="true"></i>
+              下载原始文件
+            </a>
+            <a class="btn" href={publishedFileUrl} target="_blank" rel="noreferrer">
+              <i class="ph ph-github-logo" aria-hidden="true"></i>
+              在 GitHub 查看
+            </a>
+          </div>
         </div>
-      )}
+      </div>
+    </section>
+
+    <section class="container-reading preview-shell" aria-label="文件预览">
+      <div class="preview-frame">
+        <div class="preview-frame-header">
+          <div class="preview-frame-meta">
+            <i class="ph ph-file-code" aria-hidden="true"></i>
+            <span>{file.path}</span>
+            {(file.kind === 'markdown' || file.kind === 'text') && (
+              <span>· {highlightedSource.language}</span>
+            )}
+          </div>
+
+          {file.kind === 'markdown' && (
+            <div class="view-toggle" role="group" aria-label="预览模式" data-preview-toggle>
+              <button type="button" data-preview-mode="rendered" aria-pressed="true">渲染视图</button>
+              <button type="button" data-preview-mode="source" aria-pressed="false">源码视图</button>
+            </div>
+          )}
+        </div>
+
+        {file.kind === 'markdown' && (
+          <>
+            <div class="preview-panel preview-prose-body" data-preview-panel="rendered">
+              <article class="prose" data-pagefind-body set:html={renderedMarkdownHtml}></article>
+            </div>
+            <div class="preview-panel source-code-wrap" data-preview-panel="source" hidden set:html={highlightedSource.html}></div>
+          </>
+        )}
+
+        {file.kind === 'text' && (
+          <div class="source-code-wrap" data-pagefind-body set:html={highlightedSource.html}></div>
+        )}
+
+        {file.kind === 'image' && (
+          <div class="image-preview">
+            <img src={rawFileHref(skill.name, file.path)} alt={`${file.path} 预览`} />
+          </div>
+        )}
+
+        {file.kind === 'binary' && (
+          <div class="binary-preview">
+            <i class="ph ph-file" aria-hidden="true"></i>
+            <p>此文件为二进制格式，暂不支持在线预览。</p>
+            <a class="btn btn-primary" href={rawFileHref(skill.name, file.path)} download>
+              <i class="ph ph-download-simple" aria-hidden="true"></i>
+              下载原始文件
+            </a>
+          </div>
+        )}
+      </div>
     </section>
   </main>
 </BaseLayout>
+
+<script>
+  const toggleGroup = document.querySelector<HTMLElement>('[data-preview-toggle]');
+  if (toggleGroup) {
+    const buttons = [...toggleGroup.querySelectorAll<HTMLButtonElement>('[data-preview-mode]')];
+    const panels = [...document.querySelectorAll<HTMLElement>('[data-preview-panel]')];
+
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        const mode = button.dataset.previewMode;
+        for (const candidate of buttons) {
+          candidate.setAttribute('aria-pressed', String(candidate === button));
+        }
+        for (const panel of panels) {
+          panel.hidden = panel.dataset.previewPanel !== mode;
+        }
+      });
+    }
+  }
+</script>
