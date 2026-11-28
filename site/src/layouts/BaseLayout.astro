@@ -24,7 +24,6 @@ const {
 } = Astro.props;
 const pageTitle = title === 'BINGWU Skills' ? title : `${title} · BINGWU Skills`;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.url;
-const isHome = Astro.url.pathname === withBase() || Astro.url.pathname === '/';
 ---
 
 <!doctype html>
@@ -68,7 +67,6 @@ const isHome = Astro.url.pathname === withBase() || Astro.url.pathname === '/';
             <span>BINGWU Skills</span>
           </a>
           <nav class="header-nav" aria-label="主导航">
-            <a href={withBase()} aria-current={isHome ? 'page' : undefined}>目录</a>
             <a href="https://github.com/bingwu-devkit/skills" target="_blank" rel="noreferrer">
               GitHub
               <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
