@@ -155,17 +155,26 @@ const base = import.meta.env.BASE_URL;
     }
   }
 
+  function focusInput() {
+    if (!input || !isOpen) return;
+    input.focus({ preventScroll: true });
+    input.select();
+  }
+
   function openPalette(trigger?: HTMLElement | null) {
     if (!overlay || !input || isOpen) return;
     isOpen = true;
     lastTrigger = trigger ?? (document.activeElement as HTMLElement | null);
     overlay.hidden = false;
-    requestAnimationFrame(() => {
-      overlay.classList.add('is-open');
-    });
+    void overlay.offsetWidth;
+    overlay.classList.add('is-open');
     document.body.classList.add('has-modal-open');
-    input.focus();
-    input.select();
+    focusInput();
+    requestAnimationFrame(() => {
+      if (isOpen && document.activeElement !== input) {
+        focusInput();
+      }
+    });
     void renderResults();
   }
 
@@ -219,8 +228,15 @@ const base = import.meta.env.BASE_URL;
   input?.addEventListener('input', () => void renderResults());
 
   document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && isOpen) {
+      event.preventDefault();
+      closePalette();
+      return;
+    }
+
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
+      event.stopPropagation();
       if (isOpen) closePalette();
       else openPalette();
       return;

@@ -453,6 +453,10 @@ kbd,
 }
 
 /* Command Palette Modal */
+.cmd-overlay[hidden] {
+  display: none;
+}
+
 .cmd-overlay {
   position: fixed;
   inset: 0;
@@ -469,13 +473,16 @@ kbd,
   pointer-events: none;
   transition:
     opacity 150ms var(--ease-geist),
-    visibility 150ms var(--ease-geist);
+    visibility 0s linear 150ms;
 }
 
 .cmd-overlay.is-open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+  transition:
+    opacity 150ms var(--ease-geist),
+    visibility 0s linear 0s;
 }
 
 .cmd-dialog {
