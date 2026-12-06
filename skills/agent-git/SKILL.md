@@ -153,11 +153,11 @@ npx -y @agent-git/cli@latest squash --workspace PATH --summary "feat: 重构订�
 checkpoint message 应描述“接下来要做什么”：
 
 ```txt
-新增 Agent-Git CLI 和 Skill 适配包
+新增 Agent-Git CLI 和 Skill 规则
 ```
 
 squash summary 应使用正式 commit message：
 
 ```txt
-feat: add Agent-Git CLI and skill adapters
+feat: add Agent-Git CLI and skill instructions
 ```
