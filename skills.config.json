@@ -2,7 +2,7 @@
   "agent-git": {
     "category": "other",
     "submodule": "sources/agent-git",
-    "skillPath": "packages/skill/skills/agent-git",
+    "skillPath": "skills/agent-git",
     "requirements": [
       {
         "title": "Git",
