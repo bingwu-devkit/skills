@@ -118,55 +118,6 @@
     "submodule": "sources/awesome-copilot",
     "skillPath": "skills/excalidraw-diagram-generator"
   },
-  "gitlab-release-workflow": {
-    "category": "repository-workflow",
-    "skillDependencies": [
-      "pr",
-      "gitlab-url-guard"
-    ],
-    "requirements": [
-      {
-        "title": "Git",
-        "description": "用于检查仓库、分支、提交和差异，并在合并后验证目标分支状态。",
-        "url": "https://git-scm.com/downloads"
-      },
-      {
-        "title": "glab CLI",
-        "description": "创建、更新和查询 GitLab MR、登记或取消自动合并、读取流水线和 Job 状态及触发已授权的生产部署时，需要已完成认证的 glab。",
-        "url": "https://gitlab.com/gitlab-org/cli"
-      },
-      {
-        "title": "glab Skill",
-        "description": "为 MR、流水线、自动合并和已授权部署操作提供 GitLab 工作流约束，执行对应阶段前需要可用。",
-        "url": "https://gitlab.com/gitlab-org/ai/skills/-/tree/main/skills/glab"
-      },
-      {
-        "title": "pr Skill",
-        "description": "创建或更新 MR 前，根据实际差异与验证证据，使用 Summary、Evidence、Merge Danger 结构编写中文描述；随本 Skill 一起安装。",
-        "url": "https://github.com/bingwu-devkit/skills/tree/main/skills/pr"
-      }
-    ]
-  },
-  "gitlab-url-guard": {
-    "category": "repository-workflow",
-    "requirements": [
-      {
-        "title": "Git",
-        "description": "用于定位仓库根目录、读取 remote 并推断目标 GitLab 项目。",
-        "url": "https://git-scm.com/downloads"
-      },
-      {
-        "title": "Python 3",
-        "description": "链接构造、规范化和校验通过 scripts/gitlab_url_guard.py 运行，需要可用的 python 命令。",
-        "url": "https://www.python.org/"
-      },
-      {
-        "title": "glab CLI（按需）",
-        "description": "回读 GitLab 中的实际内容并执行写入后校验时需要已认证的 glab；缺失时仍可完成本地链接构造与校验。",
-        "url": "https://gitlab.com/gitlab-org/cli"
-      }
-    ]
-  },
   "grilling": {
     "category": "development",
     "submodule": "sources/mattpocock-skills",

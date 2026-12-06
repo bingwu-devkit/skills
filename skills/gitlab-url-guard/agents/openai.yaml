@@ -1,4 +1,0 @@
-interface:
-  display_name: "GitLab 链接校验"
-  short_description: "初始化项目地址并规范化、构造和校验 GitLab 交付链接"
-  default_prompt: "使用 $gitlab-url-guard 初始化项目地址，并规范化、构造和校验 GitLab 交付链接。"
