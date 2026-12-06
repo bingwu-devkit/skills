@@ -16,8 +16,6 @@
 | [`drawio-skill`](skills/drawio-skill/) | 创建 Draw.io 图表，并通过桌面版 CLI 导出 PNG、SVG、PDF 或 JPG。 |
 | [`excalidraw-diagram`](skills/excalidraw-diagram/) | 根据自然语言创建 Excalidraw 图表，并通过渲染检查迭代优化视觉效果。 |
 | [`excalidraw-diagram-generator`](skills/excalidraw-diagram-generator/) | 根据自然语言生成 Excalidraw 流程图、架构图和关系图。 |
-| [`gitlab-release-workflow`](skills/gitlab-release-workflow/) | 编排 GitLab MR、流水线、自动合并、部署授权和发布验收。 |
-| [`gitlab-url-guard`](skills/gitlab-url-guard/) | 构造、规范化并校验 GitLab MR、流水线、作业和提交链接。 |
 | [`grilling`](skills/grilling/) | 通过结构化的深入访谈，系统梳理计划、设计或决策中的关键问题。 |
 | [`ian-xiaohei-illustrations`](skills/ian-xiaohei-illustrations/) | 为中文文章规划并生成 Ian 小黑风格的 16:9 白底手绘正文配图。 |
 | [`imgrelay`](skills/imgrelay/) | 通过本机 ImgRelay CLI 调用生图中转站，生成、保存并展示原图。 |
@@ -46,11 +44,6 @@
 
 导出图片时需要安装 draw.io 桌面版，并确保其 CLI 可调用；Graphviz 仅在使用
 可选的自动布局功能时需要。
-
-### `gitlab-url-guard`
-
-链接构造、规范化和校验通过 Python 3 脚本运行；执行 GitLab MR 读写或回读校验时
-还需要安装并认证 GitLab CLI（`glab`）。
 
 ### `imgrelay`
 
