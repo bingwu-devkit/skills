@@ -37,3 +37,6 @@
 [submodule "sources/superpowers"]
 	path = sources/superpowers
 	url = https://github.com/obra/superpowers.git
+[submodule "sources/cli"]
+	path = sources/cli
+	url = https://github.com/cli/cli.git
