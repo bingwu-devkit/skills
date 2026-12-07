@@ -118,6 +118,19 @@
     "submodule": "sources/awesome-copilot",
     "skillPath": "skills/excalidraw-diagram-generator"
   },
+  "gh": {
+    "category": "repository-workflow",
+    "submodule": "sources/cli",
+    "skillPath": "skills/gh",
+    "includeRootLicense": true,
+    "requirements": [
+      {
+        "title": "GitHub CLI",
+        "description": "运行 Skill 中的命令需要可用的 gh 命令。",
+        "url": "https://cli.github.com/"
+      }
+    ]
+  },
   "grilling": {
     "category": "development",
     "submodule": "sources/mattpocock-skills",
