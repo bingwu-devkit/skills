@@ -40,3 +40,6 @@
 [submodule "sources/cli"]
 	path = sources/cli
 	url = https://github.com/cli/cli.git
+[submodule "sources/glab"]
+	path = sources/glab
+	url = https://gitlab.com/gitlab-org/cli.git

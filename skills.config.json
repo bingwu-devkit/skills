@@ -131,6 +131,19 @@
       }
     ]
   },
+  "glab": {
+    "category": "repository-workflow",
+    "submodule": "sources/glab",
+    "skillPath": "internal/commands/skills/bundled/assets/glab",
+    "includeRootLicense": true,
+    "requirements": [
+      {
+        "title": "GitLab CLI",
+        "description": "运行 Skill 中的命令需要可用的 glab 命令。",
+        "url": "https://docs.gitlab.com/cli/"
+      }
+    ]
+  },
   "grilling": {
     "category": "development",
     "submodule": "sources/mattpocock-skills",
