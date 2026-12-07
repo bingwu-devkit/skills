@@ -27,6 +27,7 @@
         "./skills/can-i-publish",
         "./skills/conventional-git",
         "./skills/gh",
+        "./skills/glab",
         "./skills/pr"
       ]
     },
