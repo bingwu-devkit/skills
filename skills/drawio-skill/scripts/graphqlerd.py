@@ -85,6 +85,13 @@ _DEF = re.compile(
     re.M,
 )
 _DEPRECATED = re.compile(r"@deprecated\b")
+# Where the next top-level definition starts. A bodyless definition (`type
+# Query`, `enum Color`, `extend type User @key(...)`) or a union ends there.
+_NEXT_DEF = re.compile(
+    r"^[ \t]*(?:extend[ \t]+)?(?:(?:%s)[ \t]+[A-Za-z_]|schema\b|directive\b)"
+    % "|".join(KINDS),
+    re.M,
+)
 
 
 def strip_ignored(text):
@@ -105,6 +112,8 @@ def strip_ignored(text):
         ch = text[i]
         if text.startswith('"""', i):
             end = text.find('"""', i + 3)
+            while end != -1 and text[end - 1] == "\\":
+                end = text.find('"""', end + 3)
             end = n if end == -1 else end + 3
             blank(i, end)
             i = end
@@ -138,15 +147,22 @@ def match_block(text, open_idx):
     return len(text)
 
 
+_NEXT_FIELD = re.compile(r"[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*[(:]")
+
+
 def split_fields(body):
-    """Split a block body into field-sized chunks on top-level newlines/commas."""
+    """Split a block body into field-sized chunks on top-level newlines/commas.
+
+    A one-line body (``{ a: A b: B }``) has only spaces between fields, so a
+    space before the next ``name:`` or ``name(`` ends a chunk too.
+    """
     items, depth, cur = [], 0, []
-    for ch in body:
+    for i, ch in enumerate(body):
         if ch in "([{":
             depth += 1
         elif ch in ")]}":
             depth -= 1
-        if depth == 0 and ch in "\n,":
+        if depth == 0 and (ch in "\n," or _NEXT_FIELD.match(body, i)):
             items.append("".join(cur))
             cur = []
         else:
@@ -184,7 +200,9 @@ def parse_field(chunk):
             return None
     if not rest.startswith(":"):
         return None
-    type_part = rest[1:].split("@")[0].strip()
+    # An input field can carry a default (`status: Status = ACTIVE`); the type
+    # ends before it.
+    type_part = rest[1:].split("@")[0].split("=")[0].strip()
     if not type_part:
         return None
     return name, type_part, bool(_DEPRECATED.search(rest))
@@ -207,36 +225,36 @@ def parse_sdl(text, file_path=""):
             "members": [],
         }
         tail = clean[m.end():]
+        nxt = _NEXT_DEF.search(tail)
+        limit = nxt.start() if nxt else len(tail)
         if kind == "union":
-            eq = tail.find("=")
-            stop = tail.find("\n\n")
-            segment = tail[eq + 1: stop if stop != -1 else len(tail)] if eq != -1 else ""
-            # A union body can wrap, but a following definition ends it.
-            nxt = re.search(r"^[ \t]*(?:extend[ \t]+)?(?:%s)\b" % "|".join(KINDS),
-                            segment, re.M)
-            if nxt:
-                segment = segment[: nxt.start()]
+            eq = tail.find("=", 0, limit)
+            stop = tail.find("\n\n", 0, limit)
+            segment = tail[eq + 1: stop if stop != -1 else limit] if eq != -1 else ""
             entry["members"] = [p.strip() for p in segment.split("|") if p.strip()]
         elif kind != "scalar":
-            impl_m = re.match(r"[^\{\n]*", tail)
-            impl = impl_m.group(0) if impl_m else ""
+            # The header can wrap (`type Book\n  implements Node {`); it ends at
+            # the body, or at the next definition when there is no body.
+            brace = tail.find("{", 0, limit)
+            impl = tail[: brace if brace != -1 else limit]
             if "implements" in impl:
                 after = impl.split("implements", 1)[1].split("@")[0]
                 entry["implements"] = [
                     p.strip() for p in re.split(r"[&,]", after) if p.strip()
                 ]
-            brace = tail.find("{")
             if brace != -1:
                 end = match_block(clean, m.end() + brace)
                 body = clean[m.end() + brace + 1: end - 1]
                 body_start = m.end() + brace + 1
                 if kind == "enum":
+                    # Values can share a line (`{ ACTIVE OFF }`); a directive
+                    # belongs to the value before it.
                     for chunk in split_fields(body):
-                        value = chunk.strip().split("@")[0].strip()
-                        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value):
-                            entry["fields"].append(
-                                (value, "", bool(_DEPRECATED.search(chunk)))
-                            )
+                        for word in re.sub(r"\([^()]*\)", " ", chunk).split():
+                            if word == "@deprecated" and entry["fields"]:
+                                entry["fields"][-1] = (entry["fields"][-1][0], "", True)
+                            elif re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", word):
+                                entry["fields"].append((word, "", False))
                 else:
                     offset = 0
                     for chunk in split_fields(body):
