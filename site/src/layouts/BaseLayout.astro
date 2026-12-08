@@ -61,18 +61,10 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.u
   <body>
     <header class="site-header">
       <div class="container-wide site-header-inner">
-        <div class="header-left">
-          <a class="brand" href={withBase()} aria-label="BINGWU Skills 首页">
-            <img src={withBase('logo.svg')} width="24" height="24" alt="" aria-hidden="true" />
-            <span>BINGWU Skills</span>
-          </a>
-          <nav class="header-nav" aria-label="主导航">
-            <a href="https://github.com/bingwu-devkit/skills" target="_blank" rel="noreferrer">
-              GitHub
-              <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
-            </a>
-          </nav>
-        </div>
+        <a class="brand" href={withBase()} aria-label="BINGWU Skills 首页">
+          <img src={withBase('logo.svg')} width="24" height="24" alt="" aria-hidden="true" />
+          <span>BINGWU Skills</span>
+        </a>
 
         <div class="header-actions">
           <button
@@ -88,7 +80,18 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.u
             <kbd class="kbd">⌘K</kbd>
           </button>
 
-          <ThemeSwitcher label="顶栏主题切换" />
+          <a
+            class="header-icon-link"
+            href="https://github.com/bingwu-devkit/skills"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="访问 GitHub 仓库"
+            title="GitHub 仓库"
+          >
+            <i class="ph ph-github-logo" aria-hidden="true"></i>
+          </a>
+
+          <ThemeSwitcher label="切换颜色主题" />
 
           <button
             type="button"
@@ -107,21 +110,8 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.u
 
     <footer class="site-footer">
       <div class="container-wide site-footer-inner">
-        <div class="footer-left">
-          <p>个人 Agent Skills 集合，由仓库内容自动构建。</p>
-        </div>
-        <div class="footer-right">
-          <a
-            class="footer-link"
-            href="https://github.com/bingwu-devkit/skills"
-            target="_blank"
-            rel="noreferrer"
-          >
-            GitHub 源码
-            <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
-          </a>
-          <ThemeSwitcher label="页脚主题切换" />
-        </div>
+        <p class="footer-note">个人 Agent Skills 集合，由仓库内容自动构建。</p>
+        <span class="footer-meta mono">bingwu-devkit/skills</span>
       </div>
     </footer>
 
