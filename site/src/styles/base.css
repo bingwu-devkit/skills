@@ -104,17 +104,11 @@ kbd,
   gap: 16px;
 }
 
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  min-width: 0;
-}
-
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -130,37 +124,32 @@ kbd,
   transition: filter 150ms var(--ease-geist);
 }
 
-.header-nav {
+.header-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
-.header-nav a {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.header-icon-link {
+  width: 32px;
   height: 32px;
-  padding: 0 10px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
+  background: var(--bg-card);
   color: var(--fg-secondary);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 16px;
   transition:
+    border-color 140ms var(--ease-geist),
     color 140ms var(--ease-geist),
     background-color 140ms var(--ease-geist);
 }
 
-.header-nav a:hover,
-.header-nav a[aria-current="page"] {
+.header-icon-link:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-hover);
   color: var(--fg-primary);
-  background: var(--bg-subtle);
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .cmd-trigger {
@@ -633,44 +622,23 @@ kbd,
 }
 
 .site-footer-inner {
-  padding-block: 28px;
+  padding-block: 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 8px 16px;
   color: var(--fg-secondary);
   font-size: 13px;
 }
 
-.footer-left {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.footer-left p {
+.footer-note {
   margin: 0;
 }
 
-.footer-right {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.footer-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--fg-secondary);
-  font-weight: 500;
-  transition: color 140ms var(--ease-geist);
-}
-
-.footer-link:hover {
-  color: var(--fg-primary);
+.footer-meta {
+  color: var(--fg-tertiary);
+  font-size: 12px;
 }
 
 /* Toast */
@@ -725,10 +693,6 @@ kbd,
 }
 
 @media (max-width: 600px) {
-  .header-nav {
-    display: none;
-  }
-
   .header-actions .theme-switcher {
     display: none;
   }
