@@ -11,6 +11,7 @@
       "strict": false,
       "skills": [
         "./skills/business-enums-display-config",
+        "./skills/delete-npm-project",
         "./skills/grilling",
         "./skills/no-fallback-single-source",
         "./skills/requesting-code-review",
