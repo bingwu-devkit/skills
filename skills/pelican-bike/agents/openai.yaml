@@ -1,0 +1,7 @@
+interface:
+  display_name: "鹈鹕骑自行车"
+  short_description: "从零绘制鹈鹕骑自行车的 SVG 二维动画，保存为离线网页并预览"
+  default_prompt: "$pelican-bike 创建一个HTML，内容是用SVG绘制一个鹈鹕骑自行车的2D动画."
+
+policy:
+  allow_implicit_invocation: false
