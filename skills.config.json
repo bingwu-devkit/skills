@@ -64,6 +64,9 @@
       }
     ]
   },
+  "delete-npm-project": {
+    "category": "development"
+  },
   "drawio-skill": {
     "category": "diagramming",
     "submodule": "sources/drawio-skill",
