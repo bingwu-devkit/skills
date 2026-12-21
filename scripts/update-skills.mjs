@@ -68,6 +68,7 @@ export function buildSubmoduleArgs(repoRoot, submodule) {
     "update",
     "--init",
     "--remote",
+    "--depth=1",
     "--",
     submodule,
   ];

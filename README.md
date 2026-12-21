@@ -29,12 +29,14 @@ npx skills add bingwu-devkit/skills --skill agent-git
 环境要求：Node.js `>=22.20.0`、pnpm `10.34.4`。
 
 ```bash
-git clone --recurse-submodules https://github.com/bingwu-devkit/skills.git
+git clone --recurse-submodules --shallow-submodules https://github.com/bingwu-devkit/skills.git
 cd skills
 pnpm install
 ```
 
-如果克隆时没有初始化子模块，可稍后执行：
+子模块默认浅克隆，深度为 1。只需要更新个别 Skill 时，可以直接用
+`git clone <仓库地址>` 克隆主仓库，再运行 `pnpm run update -- <skill-name>`。
+如需检出主仓库锁定的全部子模块版本，执行：
 
 ```bash
 pnpm run sources:init
@@ -88,6 +90,7 @@ description: 简洁说明该 Skill 在什么情况下使用。
 pnpm run sources:add -- <repository-url> sources/<project-name>
 ```
 
+在 `.gitmodules` 的新增条目中设置 `shallow = true`，让其他人递归克隆时也默认浅克隆。
 然后在 `skills.config.json` 中登记子模块路径和 Skill 在来源项目中的路径：
 
 ```json
@@ -144,8 +147,9 @@ pnpm run update
 pnpm run update -- <skill-name>
 ```
 
-命令会初始化对应子模块，并更新到其远程跟踪分支的最新提交；分支由 `.gitmodules`
-或本地 Git 配置指定，未指定时使用远程默认分支。仓库内维护的 Skill 会自动跳过。
+命令会按需初始化对应子模块，以 `--depth=1` 拉取远程跟踪分支的最新提交。
+分支由 `.gitmodules` 或本地 Git 配置指定，未指定时使用远程默认分支。
+已下载的历史对象不会自动清理。仓库内维护的 Skill 会自动跳过。
 
 更新完成后，需要同时提交子模块指针和对应的 `skills/<skill-name>/` 发布内容；
 命令不会自动执行 Git 提交。

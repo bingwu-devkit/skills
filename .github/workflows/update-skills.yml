@@ -22,10 +22,9 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - name: 检出仓库与子模块
+      - name: 检出主仓库，子模块由更新脚本按需浅拉取
         uses: actions/checkout@v7
         with:
-          submodules: recursive
           fetch-depth: 0
 
       - name: 安装 pnpm
