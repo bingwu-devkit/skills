@@ -1,6 +1,7 @@
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { describe, expect, it, vi } from "vitest";
 
@@ -59,7 +60,7 @@ describe("update-skills", () => {
     );
   });
 
-  it("always updates submodules from the remote", () => {
+  it("updates submodules from the remote with depth one", () => {
     expect(buildSubmoduleArgs("/repo", "sources/alpha")).toEqual([
       "-C",
       "/repo",
@@ -67,6 +68,7 @@ describe("update-skills", () => {
       "update",
       "--init",
       "--remote",
+      "--depth=1",
       "--",
       "sources/alpha",
     ]);
@@ -274,7 +276,7 @@ describe("update-skills", () => {
       commitFixture(upstreamRoot);
 
       git(repoRoot, ["init", "-b", "main"]);
-      git(repoRoot, ["submodule", "add", "-b", "main", upstreamRoot, "sources/alpha"]);
+      git(repoRoot, ["submodule", "add", "-b", "main", pathToFileURL(upstreamRoot).href, "sources/alpha"]);
       const destination = path.join(repoRoot, "skills", "alpha");
       await mkdir(destination, { recursive: true });
       await writeFile(path.join(destination, "SKILL.md"), "版本 A\n");
@@ -300,6 +302,7 @@ describe("update-skills", () => {
 
       const submoduleRoot = path.join(repoRoot, "sources", "alpha");
       expect(git(submoduleRoot, ["rev-parse", "HEAD"])).toBe(latestCommit);
+      expect(git(submoduleRoot, ["rev-list", "--count", "HEAD"])).toBe("1");
       const publishedContent = await readFile(path.join(destination, "SKILL.md"), "utf8");
       expect(publishedContent.trim()).toBe("版本 B");
       expect(publishedContent).toBe(await readFile(path.join(submoduleRoot, "skills", "alpha", "SKILL.md"), "utf8"));

@@ -1,45 +1,59 @@
-# 使用 `git submodule add <repository-url> sources/<project-name>` 添加 Skill 来源。
+# 使用 `pnpm run sources:add -- <repository-url> sources/<project-name>` 添加来源，并设置 shallow = true。
 [submodule "sources/agent-git"]
 	path = sources/agent-git
+	shallow = true
 	url = https://github.com/BINGWU2003/agent-git.git
 	branch = main
 [submodule "sources/weekly-git-report"]
 	path = sources/weekly-git-report
+	shallow = true
 	url = https://github.com/BINGWU2003/weekly-git-report.git
 	branch = main
 [submodule "sources/mattpocock-skills"]
 	path = sources/mattpocock-skills
+	shallow = true
 	url = https://github.com/mattpocock/skills.git
 [submodule "sources/excalidraw-diagram-skill"]
 	path = sources/excalidraw-diagram-skill
+	shallow = true
 	url = https://github.com/coleam00/excalidraw-diagram-skill.git
 [submodule "sources/drawio-skill"]
 	path = sources/drawio-skill
+	shallow = true
 	url = https://github.com/Agents365-ai/drawio-skill.git
 [submodule "sources/ip-as-logo-skill"]
 	path = sources/ip-as-logo-skill
+	shallow = true
 	url = https://github.com/s1dashu/ip-as-logo-skill
 [submodule "sources/humanlayer-skills"]
 	path = sources/humanlayer-skills
+	shallow = true
 	url = https://github.com/humanlayer/skills.git
 [submodule "sources/awesome-copilot"]
 	path = sources/awesome-copilot
+	shallow = true
 	url = https://github.com/github/awesome-copilot.git
 [submodule "sources/imgrelay"]
 	path = sources/imgrelay
+	shallow = true
 	url = https://github.com/bingwu-devkit/imgrelay.git
 [submodule "sources/ian-xiaohei-illustrations"]
 	path = sources/ian-xiaohei-illustrations
+	shallow = true
 	url = https://github.com/helloianneo/ian-xiaohei-illustrations.git
 [submodule "sources/can-i-publish"]
 	path = sources/can-i-publish
+	shallow = true
 	url = https://github.com/BINGWU2003/can-i-publish.git
 [submodule "sources/superpowers"]
 	path = sources/superpowers
+	shallow = true
 	url = https://github.com/obra/superpowers.git
 [submodule "sources/cli"]
 	path = sources/cli
+	shallow = true
 	url = https://github.com/cli/cli.git
 [submodule "sources/glab"]
 	path = sources/glab
+	shallow = true
 	url = https://gitlab.com/gitlab-org/cli.git
