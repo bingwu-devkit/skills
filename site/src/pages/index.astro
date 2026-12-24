@@ -1,4 +1,5 @@
 ---
+import AgentMarquee from '../components/AgentMarquee.astro';
 import InstallCommand from '../components/InstallCommand.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { formatDate, skillHref } from '../lib/paths';
@@ -38,18 +39,10 @@ const asciiSkills = [
           <p class="hero-tagline">BINGWU-DEVKIT / AGENT SKILLS</p>
         </div>
 
-        <div class="hero-content-col">
+        <div class="hero-intro-col">
           <p class="hero-lead">
             可复用的个人 Agent Skills 聚合目录。通过一条命令即可安装到你的 AI 编程助手，按需注入流程规范与领域能力。
           </p>
-
-          <div class="hero-try">
-            <h2 class="mono-kicker">Try it now</h2>
-            <InstallCommand
-              command="npx skills add bingwu-devkit/skills"
-              label="仓库安装命令"
-            />
-          </div>
 
           <div class="hero-stats" aria-label="仓库概览">
             <span>{skills.length} SKILLS</span>
@@ -58,6 +51,19 @@ const asciiSkills = [
             <span class="hero-stat-sep" aria-hidden="true">/</span>
             <span>UPDATED {formatDate(latestUpdate)}</span>
           </div>
+        </div>
+
+        <div class="hero-try">
+          <h2 class="mono-kicker">Try it now</h2>
+          <InstallCommand
+            command="npx skills add bingwu-devkit/skills"
+            label="仓库安装命令"
+          />
+        </div>
+
+        <div class="hero-agents">
+          <h2 class="mono-kicker">Available for these agents</h2>
+          <AgentMarquee />
         </div>
       </div>
     </section>
