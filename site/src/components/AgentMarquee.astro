@@ -1,0 +1,85 @@
+---
+import ampSvg from '../assets/agents/amp.svg?raw';
+import antigravitySvg from '../assets/agents/antigravity.svg?raw';
+import claudeCodeSvg from '../assets/agents/claude-code.svg?raw';
+import clineSvg from '../assets/agents/cline.svg?raw';
+import codexSvg from '../assets/agents/codex.svg?raw';
+import cursorSvg from '../assets/agents/cursor.svg?raw';
+import geminiSvg from '../assets/agents/gemini.svg?raw';
+import githubCopilotSvg from '../assets/agents/github-copilot.svg?raw';
+import gooseSvg from '../assets/agents/goose.svg?raw';
+import kiloCodeSvg from '../assets/agents/kilo-code.svg?raw';
+import kiroSvg from '../assets/agents/kiro.svg?raw';
+import openclawSvg from '../assets/agents/openclaw.svg?raw';
+import opencodeSvg from '../assets/agents/opencode.svg?raw';
+import rooCodeSvg from '../assets/agents/roo-code.svg?raw';
+import traeSvg from '../assets/agents/trae.svg?raw';
+import windsurfSvg from '../assets/agents/windsurf.svg?raw';
+
+type AgentItem = {
+  name: string;
+  svg: string;
+};
+
+const agents: AgentItem[] = [
+  { name: 'Claude Code', svg: claudeCodeSvg },
+  { name: 'Codex', svg: codexSvg },
+  { name: 'Cursor', svg: cursorSvg },
+  { name: 'GitHub Copilot', svg: githubCopilotSvg },
+  { name: 'Windsurf', svg: windsurfSvg },
+  { name: 'Gemini', svg: geminiSvg },
+  { name: 'Antigravity', svg: antigravitySvg },
+  { name: 'Cline', svg: clineSvg },
+  { name: 'OpenCode', svg: opencodeSvg },
+  { name: 'TRAE', svg: traeSvg },
+  { name: 'Roo Code', svg: rooCodeSvg },
+  { name: 'Kiro', svg: kiroSvg },
+  { name: 'Amp', svg: ampSvg },
+  { name: 'Goose', svg: gooseSvg },
+  { name: 'Kilo Code', svg: kiloCodeSvg },
+  { name: 'OpenClaw', svg: openclawSvg },
+];
+
+function sanitizeInlineSvg(raw: string, suffix: string): string {
+  return raw
+    .replace(/<title>[\s\S]*?<\/title>/g, '')
+    .replace(/\bid="([^"]+)"/g, `id="$1-${suffix}"`)
+    .replace(/url\(#([^)]+)\)/g, `url(#$1-${suffix})`)
+    .replace(/<svg\b/, '<svg aria-hidden="true" focusable="false"');
+}
+
+const primaryTrack = agents.map(agent => ({
+  name: agent.name,
+  svg: sanitizeInlineSvg(agent.svg, 'a'),
+}));
+
+const duplicateTrack = agents.map(agent => ({
+  name: agent.name,
+  svg: sanitizeInlineSvg(agent.svg, 'b'),
+}));
+---
+
+<div class="agents-marquee" aria-label="支持的 AI 编程助手">
+  <div class="agents-fade agents-fade-left" aria-hidden="true"></div>
+  <div class="agents-fade agents-fade-right" aria-hidden="true"></div>
+
+  <div class="agents-track">
+    <ul class="agents-group">
+      {primaryTrack.map(agent => (
+        <li class="agent-badge" title={agent.name}>
+          <span class="agent-badge-icon" set:html={agent.svg}></span>
+          <span class="agent-badge-name">{agent.name}</span>
+        </li>
+      ))}
+    </ul>
+
+    <ul class="agents-group agents-group-duplicate" aria-hidden="true">
+      {duplicateTrack.map(agent => (
+        <li class="agent-badge" title={agent.name}>
+          <span class="agent-badge-icon" set:html={agent.svg}></span>
+          <span class="agent-badge-name">{agent.name}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</div>
