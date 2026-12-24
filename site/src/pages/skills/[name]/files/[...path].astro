@@ -43,61 +43,57 @@ const kindLabels: Record<string, string> = {
 ---
 
 <BaseLayout title={`${file.path} · ${skill.name}`} description={`${skill.name} 中的 ${file.path}`} noindex>
-  <main>
-    <section class="detail-band">
-      <div class="container-reading file-hero">
-        <nav class="breadcrumb" aria-label="面包屑">
-          <a href={withBase()}>目录</a>
-          <span class="breadcrumb-sep" aria-hidden="true">/</span>
-          <a href={skillHref(skill.name)}>{skill.name}</a>
-          <span class="breadcrumb-sep" aria-hidden="true">/</span>
-          <span aria-current="page">{file.path}</span>
-        </nav>
+  <main class="container-max file-page">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href={withBase()}>skills</a>
+      <span class="breadcrumb-sep" aria-hidden="true">/</span>
+      <a href={skillHref(skill.name)}>{skill.name}</a>
+      <span class="breadcrumb-sep" aria-hidden="true">/</span>
+      <span aria-current="page">{file.path}</span>
+    </nav>
 
-        <div class="file-hero-top">
-          <div>
-            <h1>{file.path}</h1>
-            <div class="file-meta-pills">
-              <span class="badge">{kindLabels[file.kind] ?? file.kind}</span>
-              <span class="badge badge-subtle">{formatBytes(file.size)}</span>
-              {(file.kind === 'markdown' || file.kind === 'text') && (
-                <span class="badge badge-subtle">{highlightedSource.lineCount} 行</span>
-              )}
-            </div>
-          </div>
-
-          <div class="file-toolbar">
-            <a class="btn" href={skillHref(skill.name)}>
-              <i class="ph ph-arrow-left" aria-hidden="true"></i>
-              返回 Skill
-            </a>
-            {(file.kind === 'markdown' || file.kind === 'text') && (
-              <button
-                type="button"
-                class="btn"
-                data-copy={content}
-                data-copy-toast="已复制文件源码"
-                aria-label="复制文件源码"
-              >
-                <i class="ph ph-copy" aria-hidden="true"></i>
-                <i class="ph ph-check copy-success" aria-hidden="true"></i>
-                复制源码
-              </button>
-            )}
-            <a class="btn" href={rawFileHref(skill.name, file.path)} download>
-              <i class="ph ph-download-simple" aria-hidden="true"></i>
-              下载原始文件
-            </a>
-            <a class="btn" href={publishedFileUrl} target="_blank" rel="noreferrer">
-              <i class="ph ph-github-logo" aria-hidden="true"></i>
-              在 GitHub 查看
-            </a>
-          </div>
+    <header class="file-header">
+      <div>
+        <h1 class="file-title">{file.path}</h1>
+        <div class="file-meta-pills">
+          <span class="pill pill-mono">{kindLabels[file.kind] ?? file.kind}</span>
+          <span class="pill pill-mono">{formatBytes(file.size)}</span>
+          {(file.kind === 'markdown' || file.kind === 'text') && (
+            <span class="pill pill-mono">{highlightedSource.lineCount} 行</span>
+          )}
         </div>
       </div>
-    </section>
 
-    <section class="container-reading preview-shell" aria-label="文件预览">
+      <div class="file-toolbar">
+        <a class="btn btn-sm" href={skillHref(skill.name)}>
+          <i class="ph ph-arrow-left" aria-hidden="true"></i>
+          返回 Skill
+        </a>
+        {(file.kind === 'markdown' || file.kind === 'text') && (
+          <button
+            type="button"
+            class="btn btn-sm"
+            data-copy={content}
+            data-copy-toast="已复制文件源码"
+            aria-label="复制文件源码"
+          >
+            <i class="ph ph-copy" aria-hidden="true"></i>
+            <i class="ph ph-check copy-success" aria-hidden="true"></i>
+            复制源码
+          </button>
+        )}
+        <a class="btn btn-sm" href={rawFileHref(skill.name, file.path)} download>
+          <i class="ph ph-download-simple" aria-hidden="true"></i>
+          下载原始文件
+        </a>
+        <a class="btn btn-sm" href={publishedFileUrl} target="_blank" rel="noreferrer">
+          <i class="ph ph-github-logo" aria-hidden="true"></i>
+          GitHub
+        </a>
+      </div>
+    </header>
+
+    <section aria-label="文件预览">
       <div class="preview-frame">
         <div class="preview-frame-header">
           <div class="preview-frame-meta">

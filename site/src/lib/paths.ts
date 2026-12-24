@@ -5,6 +5,11 @@ export const basePath = import.meta.env.BASE_URL.endsWith('/')
 export function withBase(relativePath = ''): string {
   return `${basePath}${relativePath.replace(/^\/+/, '')}`;
 }
+
+export function categoryHref(categoryId: string): string {
+  return withBase(`?cat=${encodeURIComponent(categoryId)}`);
+}
+
 export function skillHref(skillName: string): string {
   return withBase(`skills/${encodeURIComponent(skillName)}/`);
 }

@@ -2,22 +2,34 @@
 type Props = {
   command: string;
   label?: string;
+  toast?: string;
+  prompt?: string;
+  class?: string;
 };
 
-const { command, label = '安装命令' } = Astro.props;
+const {
+  command,
+  label = '安装命令',
+  toast,
+  prompt = '$',
+  class: className = '',
+} = Astro.props;
 ---
 
-<div class="command-block">
-  <span class="command-prompt" aria-hidden="true">$</span>
-  <code>{command}</code>
-  <button
-    type="button"
-    class="icon-button"
-    data-copy={command}
-    aria-label={`复制${label}`}
-    title={`复制${label}`}
-  >
-    <i class="ph ph-copy" aria-hidden="true"></i>
-    <i class="ph ph-check copy-success" aria-hidden="true"></i>
-  </button>
-</div>
+<button
+  type="button"
+  class={`command-box ${className}`.trim()}
+  data-copy={command}
+  data-copy-toast={toast ?? `已复制${label}`}
+  aria-label={`复制${label}`}
+  title={`点击复制${label}`}
+>
+  <code class="command-box-code">
+    {prompt && <span class="command-box-prompt" aria-hidden="true">{prompt}</span>}
+    <span class="command-box-text">{command}</span>
+  </code>
+  <span class="command-box-icon" aria-hidden="true">
+    <i class="ph ph-copy"></i>
+    <i class="ph ph-check copy-success"></i>
+  </span>
+</button>
