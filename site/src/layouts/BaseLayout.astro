@@ -9,7 +9,8 @@ import '../styles/global.css';
 
 import CommandPalette from '../components/CommandPalette.astro';
 import ThemeSwitcher from '../components/ThemeSwitcher.astro';
-import { withBase } from '../lib/paths';
+import { getFooterSummary } from '../lib/catalog';
+import { categoryHref, withBase } from '../lib/paths';
 
 type Props = {
   title?: string;
@@ -19,15 +20,17 @@ type Props = {
 
 const {
   title = 'BINGWU Skills',
-  description = 'BINGWU2003 的个人 Agent Skills 集合。浏览、筛选、搜索并安装可复用的 Agent Skills。',
+  description = 'BINGWU2003 的个人 Agent Skills 聚合目录。浏览、筛选、全文检索并一键安装可复用的 Agent Skills。',
   noindex = false,
 } = Astro.props;
 const pageTitle = title === 'BINGWU Skills' ? title : `${title} · BINGWU Skills`;
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.url;
+
+const { totalSkills: footerTotalSkills, categories: footerCategories } = await getFooterSummary();
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-theme="system" data-resolved-theme="dark">
+<html lang="zh-CN" data-theme="dark" data-resolved-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -42,7 +45,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.u
       (() => {
         try {
           const stored = localStorage.getItem('bingwu-skills-theme');
-          const preference = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+          const preference = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'dark';
           const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
           const resolved = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
           const root = document.documentElement;
@@ -50,7 +53,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.u
           root.dataset.resolvedTheme = resolved;
           const themeMeta = document.querySelector('meta[name="theme-color"]');
           if (themeMeta) {
-            themeMeta.setAttribute('content', resolved === 'dark' ? '#000000' : '#fafafa');
+            themeMeta.setAttribute('content', resolved === 'dark' ? '#000000' : '#ffffff');
           }
         } catch {
           // Ignore storage access errors in restricted contexts.
@@ -60,11 +63,15 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.u
   </head>
   <body>
     <header class="site-header">
-      <div class="container-wide site-header-inner">
-        <a class="brand" href={withBase()} aria-label="BINGWU Skills 首页">
-          <img src={withBase('logo.svg')} width="24" height="24" alt="" aria-hidden="true" />
-          <span>BINGWU Skills</span>
-        </a>
+      <div class="container-max site-header-inner">
+        <div class="brand-group">
+          <a class="brand-logo-link" href={withBase()} aria-label="BINGWU Skills 首页">
+            <img src={withBase('logo.svg')} width="22" height="22" alt="" aria-hidden="true" />
+          </a>
+          <span class="brand-slash" aria-hidden="true">/</span>
+          <a class="brand-name" href={withBase()}>Skills</a>
+          <span class="brand-owner">bingwu-devkit</span>
+        </div>
 
         <div class="header-actions">
           <button
@@ -100,7 +107,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.u
             aria-label="切换颜色主题"
             title="切换颜色主题"
           >
-            <i class="ph ph-monitor" aria-hidden="true" data-theme-cycle-icon></i>
+            <i class="ph ph-moon" aria-hidden="true" data-theme-cycle-icon></i>
           </button>
         </div>
       </div>
@@ -109,9 +116,66 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.u
     <slot />
 
     <footer class="site-footer">
-      <div class="container-wide site-footer-inner">
-        <p class="footer-note">个人 Agent Skills 集合，由仓库内容自动构建。</p>
-        <span class="footer-meta mono">bingwu-devkit/skills</span>
+      <div class="container-max site-footer-grid">
+        <div class="footer-col-brand">
+          <h2 class="footer-col-title">BINGWU SKILLS</h2>
+          <p class="footer-brand-desc">
+            个人 Agent Skills 聚合目录，直接由仓库内跟踪的 SKILL.md 静态构建，支持 npx skills 一键安装与离线 ZIP 下载。
+          </p>
+          <a
+            class="footer-repo-tag"
+            href="https://github.com/bingwu-devkit/skills"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <i class="ph ph-github-logo" aria-hidden="true"></i>
+            <span>bingwu-devkit/skills</span>
+          </a>
+        </div>
+
+        <div>
+          <h2 class="footer-col-title">CATEGORIES</h2>
+          <ul class="footer-links">
+            <li>
+              <a href={withBase()}>
+                <span>全部 Skills</span>
+                <span class="footer-link-count">{footerTotalSkills}</span>
+              </a>
+            </li>
+            {footerCategories.map(category => (
+              <li>
+                <a href={categoryHref(category.id)}>
+                  <span>{category.label}</span>
+                  <span class="footer-link-count">{category.count}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <h2 class="footer-col-title">RESOURCES</h2>
+          <ul class="footer-links">
+            <li>
+              <a href="https://github.com/bingwu-devkit/skills" target="_blank" rel="noreferrer">
+                <span>GitHub 仓库</span>
+                <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+              </a>
+            </li>
+            <li>
+              <a href="https://skills.sh/" target="_blank" rel="noreferrer">
+                <span>skills.sh 生态目录</span>
+                <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+              </a>
+            </li>
+            <li>
+              <a href="https://agentskills.io/specification" target="_blank" rel="noreferrer">
+                <span>Agent Skills 规范</span>
+                <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+              </a>
+            </li>
+          </ul>
+        </div>
       </div>
     </footer>
 
@@ -129,7 +193,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.u
       const darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
       const root = document.documentElement;
       const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-      const cycleOrder: ThemePreference[] = ['light', 'system', 'dark'];
+      const cycleOrder: ThemePreference[] = ['dark', 'light', 'system'];
       const themeLabels: Record<ThemePreference, string> = {
         light: '浅色主题',
         system: '跟随系统',
@@ -146,7 +210,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.u
         if (current === 'light' || current === 'dark' || current === 'system') {
           return current;
         }
-        return 'system';
+        return 'dark';
       }
 
       function applyTheme(preference: ThemePreference, persist = true) {
@@ -156,7 +220,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.u
 
         root.dataset.theme = preference;
         root.dataset.resolvedTheme = resolved;
-        themeMeta?.setAttribute('content', resolved === 'dark' ? '#000000' : '#fafafa');
+        themeMeta?.setAttribute('content', resolved === 'dark' ? '#000000' : '#ffffff');
 
         if (persist) {
           try {
@@ -239,7 +303,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.u
         }
       });
 
-      // Enhance Markdown code blocks with Geist language header & copy button
+      // Enhance Markdown code blocks with language header & copy button
       document.querySelectorAll<HTMLPreElement>('.prose pre').forEach(pre => {
         if (pre.parentElement?.classList.contains('code-figure')) return;
         const codeText = pre.textContent ?? '';
